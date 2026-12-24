@@ -1,13 +1,24 @@
 const ns = 'dsh-session-favorites'
 export const kind = ns
-const zh = {title:'会话收藏夹', openPanel:'打开会话收藏夹', unavailablePanel:'请先打开一个会话', failedPanel:'无法打开会话收藏夹', all:'全部会话', saved:'已收藏', search:'搜索会话标题或项目名', guide:'收藏和查找会话', add:'收藏', remove:'取消收藏', empty:'暂无会话', none:'暂无收藏。可切换到「全部会话」并点击星标。', miss:'没有匹配的会话', unknown:'未命名会话', blank:'新会话', other:'未分组', archived:'已归档', loading:'正在加载会话…', error:'无法访问本机收藏，请检查本地存储', failed:'无法打开会话', projects:'项目列表加载失败', reorder:'调整顺序（拖动或按 ↑ / ↓）', reordered:'顺序已保存', workspaceTitle:'工作区', workspaceFilter:'按工作区筛选', allWorkspaces:'所有工作区', running:'运行中', unreadResult:'有未查看结果'}
-const en = {title:'Session favorites', openPanel:'Open session favorites', unavailablePanel:'Open a session first', failedPanel:'Could not open session favorites', all:'All sessions', saved:'Favorites', search:'Search by session title or project', guide:'Star and find sessions', add:'Add to favorites', remove:'Remove from favorites', empty:'No sessions yet', none:'Switch to All sessions and select a star to save a session.', miss:'No matching sessions', unknown:'Untitled session', blank:'New session', other:'Ungrouped', archived:'Archived', loading:'Loading sessions…', error:'Cannot access favorites. Check local storage.', failed:'Could not open session', projects:'Could not load projects', reorder:'Reorder (drag or press Up / Down)', reordered:'Order saved', workspaceTitle:'Workspaces', workspaceFilter:'Filter by workspace', allWorkspaces:'All workspaces', running:'Running', unreadResult:'Unread result'}
+const zh = {title:'会话收藏夹', openPanel:'打开会话收藏夹', unavailablePanel:'请先打开一个会话', failedPanel:'无法打开会话收藏夹', all:'全部会话', saved:'已收藏', search:'搜索会话标题或项目名', guide:'收藏和查找会话', add:'收藏', remove:'取消收藏', empty:'暂无会话', emptyArchived:'暂无已归档会话', none:'暂无收藏。可在「全部会话」或「已归档」中点击星标。', miss:'没有匹配的会话', unknown:'未命名会话', blank:'新会话', other:'未分组', archived:'已归档', loading:'正在加载会话…', error:'无法访问本机收藏，请检查本地存储', failed:'无法打开会话', projects:'项目列表加载失败', reorder:'调整顺序（拖动或按 ↑ / ↓）', reordered:'顺序已保存', workspaceTitle:'工作区', workspaceFilter:'按工作区筛选', allWorkspaces:'所有工作区', running:'运行中', unreadResult:'有未查看结果', worktreeLabel:'工作树：'}
+const en = {title:'Session favorites', openPanel:'Open session favorites', unavailablePanel:'Open a session first', failedPanel:'Could not open session favorites', all:'All sessions', saved:'Favorites', search:'Search by session title or project', guide:'Star and find sessions', add:'Add to favorites', remove:'Remove from favorites', empty:'No sessions yet', emptyArchived:'No archived sessions yet', none:'Select a star in All sessions or Archived to save a session.', miss:'No matching sessions', unknown:'Untitled session', blank:'New session', other:'Ungrouped', archived:'Archived', loading:'Loading sessions…', error:'Cannot access favorites. Check local storage.', failed:'Could not open session', projects:'Could not load projects', reorder:'Reorder (drag or press Up / Down)', reordered:'Order saved', workspaceTitle:'Workspaces', workspaceFilter:'Filter by workspace', allWorkspaces:'All workspaces', running:'Running', unreadResult:'Unread result', worktreeLabel:'Worktree: '}
 
 export function primary(s) {
   return s && s.origin !== 'side' && s.origin !== 'subagent'
 }
 function workspaceName(w,t) {
   return w.title?.trim() || w.path?.split(/[\\/]/).filter(Boolean).pop() || w.path || t('other')
+}
+
+export function worktreeName(record) {
+  const path = record?.path
+  if (typeof path !== 'string') return null
+  const isWindows = /^[A-Za-z]:[\\/]|^\\\\[^\\]/.test(path)
+  if (!isWindows && !path.startsWith('/')) return null
+  const parts = (isWindows ? path.split(/[\\/]/) : path.split('/')).filter(Boolean)
+  if (isWindows && path[0]==='\\' && parts.length<3) return null
+  const name = parts.at(-1)
+  return name?.trim() && name !== '.' && name !== '..' && !/^[A-Za-z]:$/.test(name) ? name : null
 }
 
 export function collect(ids, byId, workspaces, archived, t) {
@@ -27,7 +38,7 @@ export function collect(ids, byId, workspaces, archived, t) {
     const title = s.title?.trim() || t(s.blank ? 'blank' : 'unknown')
     const memberships = projects.get(id) ?? []
     const project = memberships[0]?.name ?? t('other')
-    rows.push({id, title, project, workspaceIds:memberships.map(w=>w.id), archived:archive.has(id), time:s.updatedAt, dormant:s.blank && !s.retainedBy?.mainView,
+    rows.push({id, title, project, worktree:worktreeName(s.projectionValues?.forgeWorktree), workspaceIds:memberships.map(w=>w.id), archived:archive.has(id), time:s.updatedAt, dormant:s.blank && !s.retainedBy?.mainView,
       text:`${title}\n${memberships.map(w=>w.name).join('\n') || project}`.toLowerCase()})
   }
   return rows.sort((a,b) => b.time - a.time)
@@ -41,7 +52,7 @@ export function filterRows(rows, query, saved, workspace = null) {
   const terms = query.trim().toLowerCase().split(/\s+/)
   const matches = rows.filter(r => (!r.dormant || saved.has(r.id)) && terms.every(term => r.text.includes(term)) &&
     (workspace===null || (workspace==='' ? !r.workspaceIds.length : r.workspaceIds.includes(workspace))))
-  return {matches, starred:matches.filter(r=>saved.has(r.id))}
+  return {matches:matches.filter(r=>!r.archived), archived:matches.filter(r=>r.archived), starred:matches.filter(r=>saved.has(r.id))}
 }
 
 export function sessionMarker(status, archived) {
@@ -213,7 +224,8 @@ const styles = `
 .dsf-page input::placeholder{color:var(--dsw-alias-label-secondary)}
 .dsf-tabs{padding:7px 0;flex-wrap:wrap}
 .dsf-tabs button[aria-pressed=true]{background:var(--dsw-alias-interactive-bg-active);color:var(--dsw-alias-label-primary);font-weight:600}
-.dsf-tabs span{margin-inline-start:7px;font-size:12px;font-variant-numeric:tabular-nums}
+.dsf-page .dsf-tabs button{padding-inline:8px;white-space:nowrap}
+.dsf-tabs span{margin-inline-start:5px;font-size:12px;font-variant-numeric:tabular-nums}
 .dsf-scroll{overflow:auto;min-height:0;flex:1;padding-bottom:20px}
 .dsf-row{padding:3px 6px;border-radius:10px;content-visibility:auto;contain-intrinsic-size:auto 52px}
 .dsf-page .dsf-open{min-width:0;flex:1;text-align:start;padding:5px 4px}
@@ -313,13 +325,13 @@ function apply(ctx) {
     const waiting = useSessions(s => s.phase === 'pending')
     const pending = useWorkspaces(s => s.phase === 'pending'), problem = useWorkspaces(s => s.state === 'error')
     const state = useStars()
-    const [only,setOnly] = React.useState(true), [query,setQuery] = React.useState(''), [failed,setFailed] = React.useState(false)
+    const [view,setView] = React.useState('saved'), [query,setQuery] = React.useState(''), [failed,setFailed] = React.useState(false)
     const rows = React.useMemo(() => collect(ids,byId,items,archived,t),[ids,byId,items,archived,t,t('unknown')])
     const [workspace,setWorkspace] = React.useState(null)
     const workspacesExpanded = React.useSyncExternalStore(disclosure.subscribe,disclosure.snapshot)
     const workspacesGroupId = React.useId()
     const selectedWorkspace = workspace==='' || items.some(w=>w.workspaceId===workspace) ? workspace : null
-    const {matches, starred:saved} = filterRows(rows,query,state.ids,selectedWorkspace)
+    const {matches, archived:archivedRows, starred:saved} = filterRows(rows,query,state.ids,selectedWorkspace)
     const workspaces = React.useMemo(() => {
       const entries = items.map(w=>({id:w.workspaceId, label:workspaceName(w,t), path:w.path}))
       const counts = new Map()
@@ -334,9 +346,9 @@ function apply(ctx) {
       })
     },[items,t,t('other')])
     React.useEffect(() => { if (workspace!==selectedWorkspace && !waiting && !pending && !problem) setWorkspace(null) },[workspace,selectedWorkspace,waiting,pending,problem])
-    const shown = only ? orderedFavorites(saved,state.order) : matches
+    const shown = view==='saved' ? orderedFavorites(saved,state.order) : view==='archived' ? archivedRows : matches
     const loading = waiting || (pending && !problem)
-    const canSort = !loading && only && selectedWorkspace===null && !query.trim() && shown.length > 1
+    const canSort = !loading && view==='saved' && selectedWorkspace===null && !query.trim() && shown.length > 1
     const drag = React.useRef(null)
     const handles = React.useRef(new Map()), restoreFocus = React.useRef(null)
     const [moving,setMoving] = React.useState(null), [drop,setDrop] = React.useState(null)
@@ -392,8 +404,8 @@ function apply(ctx) {
       },h('svg',{width:14,height:14,viewBox:'0 0 14 14',fill:'currentColor','aria-hidden':true},[3,7,11].flatMap(y=>[5,9].map(x=>h('circle',{key:x+':'+y,cx:x,cy:y,r:1.1})))))
     }
     const scroll = React.useRef(null)
-    React.useEffect(() => { if (scroll.current) scroll.current.scrollTop=0; resetDrag() },[query,only,selectedWorkspace])
-    const chip = (value,label,count) => h('button',{type:'button','aria-pressed':only===value,onClick:()=>setOnly(value)},t(label),h('span',null,count))
+    React.useEffect(() => { if (scroll.current) scroll.current.scrollTop=0; resetDrag() },[query,view,selectedWorkspace])
+    const chip = (id,count) => h('button',{type:'button','aria-pressed':view===id,onClick:()=>setView(id)},t(id),h('span',null,count))
     const selectedLabel = selectedWorkspace===null ? t('allWorkspaces') : selectedWorkspace==='' ? t('other') : workspaces.find(w=>w.id===selectedWorkspace)?.label
     const workspaceChip = (id,label,title=label) => h('button',{key:id===null?'all':`ws:${id}`,type:'button',className:'dsf-workspace',title,'aria-label':title,'aria-pressed':selectedWorkspace===id,onClick:()=>setWorkspace(current=>toggleWorkspace(current,id))},label)
     const sourceVisible = moving==null || shown.some(r=>r.id===moving)
@@ -408,7 +420,7 @@ function apply(ctx) {
     return h('section',{className:'dsf-page','aria-label':t('title')},h('style',null,styles),
       h('div',{className:'dsf-inner'},
         h('input',{type:'search','aria-label':t('search'),placeholder:t('search'),value:query,onChange:e=>setQuery(e.target.value)}),
-        h('div',{className:'dsf-tabs'},chip(true,'saved',saved.length),chip(false,'all',matches.length)),
+        h('div',{className:'dsf-tabs'},chip('saved',saved.length),chip('all',matches.length),chip('archived',archivedRows.length)),
         h('div',{className:'dsf-workspace-band'},
           h('button',{type:'button',className:'dsf-disclosure','aria-expanded':workspacesExpanded,'aria-controls':workspacesGroupId,onClick:disclosure.toggle},
             h('svg',{width:12,height:12,viewBox:'0 0 12 12',fill:'none',stroke:'currentColor',strokeWidth:1.4,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:'m4.5 2.8 3 3.2-3 3.2'})),
@@ -418,10 +430,10 @@ function apply(ctx) {
             h('div',{className:'dsf-workspaces',role:'group','aria-label':t('workspaceFilter')},workspaceChip(null,t('allWorkspaces')),workspaces.map(w=>workspaceChip(w.id,w.label,w.title)),workspaceChip('',t('other'))))),
         (state.error || failed || problem) && h('div',{role:'alert',className:'dsf-error'},t(state.error?'error':failed?'failed':'projects'))),
       h('div',{className:'dsf-scroll',ref:scroll},h('div',{className:'dsf-inner'},
-        loading || !shown.length ? h('div',{className:'dsf-state',role:'status'},t(loading?'loading':(query.trim() || selectedWorkspace!==null)?'miss':only?'none':'empty')) :
+        loading || !shown.length ? h('div',{className:'dsf-state',role:'status'},t(loading?'loading':(query.trim() || selectedWorkspace!==null)?'miss':view==='saved'?'none':view==='archived'?'emptyArchived':'empty')) :
         shown.map((r,index)=>h('div',{className:'dsf-row',key:r.id,'data-dragging':moving===r.id,'data-drop':drop?.id===r.id ? (drop.after?'after':'before') : undefined,...dropProps(r.id)},
           handle(r,index),
-          h('button',{type:'button',className:'dsf-open',disabled:r.archived,title:r.title+' · '+r.project,onClick:()=>setFailed(!open(r.id))},h('span',{className:'dsf-title-line'},h('span',{className:'dsf-title-text'},r.title),h(SessionStatusMark,{id:r.id,archived:r.archived,useSessionStatus,t})),h('span',{className:'dsf-project'},r.project,r.archived?' · '+t('archived'):'')),
+          h('button',{type:'button',className:'dsf-open',disabled:r.archived,title:r.title+' · '+r.project+(r.worktree?' · '+t('worktreeLabel')+r.worktree:''),onClick:()=>setFailed(!open(r.id))},h('span',{className:'dsf-title-line'},h('span',{className:'dsf-title-text'},r.title),h(SessionStatusMark,{id:r.id,archived:r.archived,useSessionStatus,t})),h('span',{className:'dsf-project'},r.project,r.worktree?' · '+t('worktreeLabel')+r.worktree:'',r.archived && view!=='archived'?' · '+t('archived'):'')),
           toggle(r.id,state.ids.has(r.id),t,r.title))))),
       h('div',{className:'dsf-sr',role:'status'},notice && t('reordered')+' · '+notice.title+' · '+notice.position+'/'+notice.total))
   }

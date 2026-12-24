@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync, statSync} from 'node:fs'
-import {collect,filterRows,toggleWorkspace,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
+import {collect,filterRows,worktreeName,toggleWorkspace,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
 
 const data = {a:{title:'Review',updatedAt:1},b:{title:'Review',updatedAt:4},c:{title:'其他',updatedAt:2},d:{origin:'subagent'},e:{blank:true,updatedAt:3}}
 const items = [{workspaceId:'design',title:'设计组',sessionIds:['a','d']},{workspaceId:'alpha',path:'/work/Alpha',sessionIds:['b']}]
@@ -9,12 +9,12 @@ const rows = collect(Object.keys(data),data,items,['c'],k=>k)
 const ids = rows => rows.map(r=>r.id)
 test('cross-project titles, project aliases, archive and ungrouped rows',()=>{
   const query = q => filterRows(rows,q,new Set(['a','c']))
-  assert.deepEqual(ids(query('').matches),['b','c','a'])
+  assert.deepEqual(ids(query('').matches),['b','a'])
   assert.deepEqual(ids(query('').starred),['c','a'])
   assert.deepEqual(ids(query(' REVIEW ').starred),['a'])
   assert.deepEqual(ids(query('设计 rev').matches),['a'])
   assert.deepEqual(ids(query('alpha').matches),['b'])
-  assert.equal(query('其他').matches[0].archived,true)
+  assert.equal(query('其他').archived[0].archived,true)
   assert.deepEqual(ids(filterRows(rows,'',new Set(['e'])).starred),['e'])
 })
 test('clicking a selected workspace chip restores the default selection',()=>{
@@ -34,7 +34,7 @@ test('session markers prioritize live execution and hide for archived or read se
   assert.equal(sessionMarker({running:true,completionUnread:true},true),null)
   assert.equal(sessionMarker(undefined,false),null)
 })
-test('workspace filters use identity and compose with search in both views',()=>{
+test('workspace filters use identity and compose with search in all views',()=>{
   const catalog=collect(Object.keys(data),data,[
     {workspaceId:'one',title:'同名工作区',path:'/w/one',sessionIds:['a']},
     {workspaceId:'two',title:'同名工作区',path:'/w/two',sessionIds:['b']},
@@ -43,9 +43,34 @@ test('workspace filters use identity and compose with search in both views',()=>
   assert.deepEqual(ids(filterRows(catalog,'review',saved,'one').matches),['a'])
   assert.deepEqual(ids(filterRows(catalog,'review',saved,'two').matches),['b'])
   assert.deepEqual(ids(filterRows(catalog,'review',saved,'two').starred),['b'])
-  assert.deepEqual(ids(filterRows(catalog,'',saved,'').matches),['c'])
+  assert.deepEqual(ids(filterRows(catalog,'',saved,'').archived),['c'])
   assert.deepEqual(ids(filterRows(catalog,'其他',saved,'one').matches),[])
-  assert.deepEqual(ids(filterRows(catalog,'',saved,null).matches),['b','c','a'])
+  assert.deepEqual(ids(filterRows(catalog,'',saved,null).matches),['b','a'])
+})
+test('worktree metadata uses only the native checkout directory, not branch or cwd',()=>{
+  assert.equal(worktreeName({path:'/repo/.agents/worktrees/actual-tree/',branch:'feature/other'}),'actual-tree')
+  assert.equal(worktreeName({path:'C:\\repo\\.agents\\worktrees\\测试'}),'测试')
+  assert.equal(worktreeName({path:'\\\\host\\share\\branch-checkout'}),'branch-checkout')
+  for (const item of [undefined,null,{branch:'feature'},{path:'feature/relative'},{path:'/tmp/   '},{path:'\\\\server'},{path:'\\\\server\\share'},{path:'/'},{path:'C:\\'}]) assert.equal(worktreeName(item),null)
+  const tree=collect(['a','b'],{
+    a:{title:'Test',updatedAt:1,projectionValues:{forgeWorktree:{path:'/repo/.agents/worktrees/own'}}},
+    b:{title:'Test',updatedAt:2,cwd:'/repo/.agents/worktrees/ordinary',projectionValues:{forgeWorktree:null}},
+  },items,['a'],k=>k)
+  assert.deepEqual(tree.map(r=>[r.id,r.worktree]),[['b',null],['a','own']])
+  assert.deepEqual(filterRows(tree,'own',new Set()).archived,[])
+})
+test('archive tab and all sessions partition native archive state without removing favorites',()=>{
+  const workspace=[{workspaceId:'group',title:'Group',sessionIds:['a','b','c']}]
+  const saved=new Set(['a','b','c'])
+  const list=archive=>collect(Object.keys(data),data,workspace,archive,k=>k)
+  const partition=filterRows(list(['a','c']),'review',saved,'group')
+  assert.deepEqual(ids(partition.matches),['b'])
+  assert.deepEqual(ids(partition.archived),['a'])
+  assert.deepEqual(ids(partition.starred),['b','a'])
+  const restored=filterRows(list(['c']),'review',saved,'group')
+  assert.deepEqual(ids(restored.matches),['b','a'])
+  assert.deepEqual(restored.archived,[])
+  assert.deepEqual([...saved],['a','b','c'])
 })
 test('filtered favorites preserve manual relative order without mutating it',()=>{
   const catalog=collect(Object.keys(data),data,[{workspaceId:'group',title:'Group',sessionIds:['a','c']}],[],k=>k)
@@ -74,7 +99,7 @@ test('legacy favorites keep chronological ordering until a real move',()=>{
   assert.equal(store.move('a','c',true,ids(list)),true)
   assert.deepEqual(ids(orderedFavorites(list,store.snapshot().order)),['b','c','a'])
   assert.deepEqual(ids(orderedFavorites(filterRows(rows,'review',store.snapshot().ids).starred,store.snapshot().order)),['b','a'])
-  assert.deepEqual(ids(filterRows(rows,'',store.snapshot().ids).matches),['b','c','a'])
+  assert.deepEqual(ids(filterRows(rows,'',store.snapshot().ids).matches),['b','a'])
   assert.equal(data.get(v1),'["a","b","c"]')
 })
 test('manual ordering preserves hidden and newly added favorites across clients',()=>{
