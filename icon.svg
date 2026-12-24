@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <defs><linearGradient id="dsf-bubble" x2=".75" y2="1"><stop stop-color="#78b5fa"/><stop offset="1" stop-color="#435ccc"/></linearGradient></defs>
+  <path fill="url(#dsf-bubble)" d="M12 7h12a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9l-5 4v-4.4A5 5 0 0 1 7 21v-9a5 5 0 0 1 5-5Z"/>
+  <path fill="#fff" stroke="#fff" stroke-linejoin="round" d="m18 10.6 1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6Z"/>
+</svg>

@@ -1,0 +1,52 @@
+{
+  "name": "@fegnze/dsh-session-favorites",
+  "version": "1.6.0",
+  "private": true,
+  "type": "module",
+  "description": "Search and star sessions across projects on this device.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "locale/*.json",
+    "icon.svg",
+    "cordis.patch.yml",
+    "docs/zh.md"
+  ],
+  "scripts": {
+    "build": "node build.js && node --check client.js && node --check index.js",
+    "test": "node --test test.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-session-status",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/fegnze/my-space.git",
+    "directory": "dsh-plugins/dsh-session-favorites"
+  },
+  "icon": "./icon.svg",
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  }
+}

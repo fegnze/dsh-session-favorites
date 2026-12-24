@@ -1,0 +1,208 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync, statSync} from 'node:fs'
+import {collect,filterRows,toggleWorkspace,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
+
+const data = {a:{title:'Review',updatedAt:1},b:{title:'Review',updatedAt:4},c:{title:'其他',updatedAt:2},d:{origin:'subagent'},e:{blank:true,updatedAt:3}}
+const items = [{workspaceId:'design',title:'设计组',sessionIds:['a','d']},{workspaceId:'alpha',path:'/work/Alpha',sessionIds:['b']}]
+const rows = collect(Object.keys(data),data,items,['c'],k=>k)
+const ids = rows => rows.map(r=>r.id)
+test('cross-project titles, project aliases, archive and ungrouped rows',()=>{
+  const query = q => filterRows(rows,q,new Set(['a','c']))
+  assert.deepEqual(ids(query('').matches),['b','c','a'])
+  assert.deepEqual(ids(query('').starred),['c','a'])
+  assert.deepEqual(ids(query(' REVIEW ').starred),['a'])
+  assert.deepEqual(ids(query('设计 rev').matches),['a'])
+  assert.deepEqual(ids(query('alpha').matches),['b'])
+  assert.equal(query('其他').matches[0].archived,true)
+  assert.deepEqual(ids(filterRows(rows,'',new Set(['e'])).starred),['e'])
+})
+test('clicking a selected workspace chip restores the default selection',()=>{
+  assert.equal(toggleWorkspace(null,'one'),'one')
+  assert.equal(toggleWorkspace('one','one'),null)
+  assert.equal(toggleWorkspace('one','two'),'two')
+  assert.equal(toggleWorkspace('one',null),null)
+  assert.equal(toggleWorkspace(null,null),null)
+  assert.equal(toggleWorkspace(null,''),'')
+  assert.equal(toggleWorkspace('',''),null)
+})
+test('session markers prioritize live execution and hide for archived or read sessions',()=>{
+  assert.equal(sessionMarker({running:true,completionUnread:true},false),'running')
+  assert.equal(sessionMarker({running:true,completionUnread:false},false),'running')
+  assert.equal(sessionMarker({running:false,completionUnread:true,completionFailed:true},false),'unreadResult')
+  assert.equal(sessionMarker({running:false,completionUnread:false},false),null)
+  assert.equal(sessionMarker({running:true,completionUnread:true},true),null)
+  assert.equal(sessionMarker(undefined,false),null)
+})
+test('workspace filters use identity and compose with search in both views',()=>{
+  const catalog=collect(Object.keys(data),data,[
+    {workspaceId:'one',title:'同名工作区',path:'/w/one',sessionIds:['a']},
+    {workspaceId:'two',title:'同名工作区',path:'/w/two',sessionIds:['b']},
+  ],['c'],k=>k)
+  const saved=new Set(['a','b'])
+  assert.deepEqual(ids(filterRows(catalog,'review',saved,'one').matches),['a'])
+  assert.deepEqual(ids(filterRows(catalog,'review',saved,'two').matches),['b'])
+  assert.deepEqual(ids(filterRows(catalog,'review',saved,'two').starred),['b'])
+  assert.deepEqual(ids(filterRows(catalog,'',saved,'').matches),['c'])
+  assert.deepEqual(ids(filterRows(catalog,'其他',saved,'one').matches),[])
+  assert.deepEqual(ids(filterRows(catalog,'',saved,null).matches),['b','c','a'])
+})
+test('filtered favorites preserve manual relative order without mutating it',()=>{
+  const catalog=collect(Object.keys(data),data,[{workspaceId:'group',title:'Group',sessionIds:['a','c']}],[],k=>k)
+  const order=['a','b','c'], saved=new Set(order)
+  assert.deepEqual(ids(orderedFavorites(filterRows(catalog,'',saved,'group').starred,order)),['a','c'])
+  assert.deepEqual(ids(orderedFavorites(filterRows(catalog,'',saved,'').starred,order)),['b'])
+  assert.deepEqual(ids(orderedFavorites(filterRows(catalog,'',saved,null).starred,order)),['a','b','c'])
+  assert.deepEqual(order,['a','b','c'])
+})
+const v1='dsh-session-favorites:ids:v1', v2='dsh-session-favorites:ids:v2'
+function storageWith(seed=[]) {
+  const data=new Map([[v1,JSON.stringify(seed)]])
+  const api={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)}
+  return {data,api,create:()=>favorites(()=>api)}
+}
+test('legacy favorites keep chronological ordering until a real move',()=>{
+  const {data,create}=storageWith(['a','b','c'])
+  const store=create(), list=filterRows(rows,'',store.snapshot().ids).starred
+  assert.equal(store.snapshot().order,null)
+  assert.deepEqual(ids(orderedFavorites(list,store.snapshot().order)),['b','c','a'])
+  assert.equal(store.move('b','c',false,ids(list)),false)
+  assert.equal(store.move('b','b',true,ids(list)),false)
+  assert.equal(data.has(v2),false)
+  assert.equal(store.move('a','b',false,ids(list)),true)
+  assert.deepEqual(create().snapshot().order,['a','b','c'])
+  assert.equal(store.move('a','c',true,ids(list)),true)
+  assert.deepEqual(ids(orderedFavorites(list,store.snapshot().order)),['b','c','a'])
+  assert.deepEqual(ids(orderedFavorites(filterRows(rows,'review',store.snapshot().ids).starred,store.snapshot().order)),['b','a'])
+  assert.deepEqual(ids(filterRows(rows,'',store.snapshot().ids).matches),['b','c','a'])
+  assert.equal(data.get(v1),'["a","b","c"]')
+})
+test('manual ordering preserves hidden and newly added favorites across clients',()=>{
+  const {data,create}=storageWith(['a','b','hidden'])
+  const one=create(), two=create(); let count=0
+  const stop=one.subscribe(()=>count++)
+  two.toggle('new'); assert.equal(one.move('a','b',false,['b','a']),true); stop()
+  assert.deepEqual(one.snapshot().order,['a','b','hidden','new'])
+  two.refresh({key:v2}); assert.deepEqual(two.snapshot().order,one.snapshot().order)
+  two.toggle('b'); assert.equal(one.move('a','b',true,['a','b']),false)
+  two.toggle('b'); assert.deepEqual(two.snapshot().order,['a','hidden','new','b'])
+  assert.equal(count,1)
+  data.set(v2,'broken'); two.toggle('b'); assert.equal(data.get(v2),'broken'); assert.ok(two.snapshot().error)
+})
+test('failed writes never claim success or change order',()=>{
+  const {api,create}=storageWith(['a','b']); const store=create()
+  api.setItem=()=>{throw Error()}
+  assert.equal(store.move('b','a',false,['a','b']),false)
+  assert.ok(store.snapshot().error); assert.equal(store.snapshot().order,null)
+  assert.equal(store.toggle('new'),false); assert.equal(store.snapshot().ids.size,2)
+})
+test('workspace disclosure survives switching to a newly mounted session pane',()=>{
+  const sidebar=createWorkspaceDisclosure(), seen=[]
+  assert.equal(sidebar.snapshot(),true)
+  const stopA=sidebar.subscribe(()=>seen.push(['A',sidebar.snapshot()]))
+  sidebar.toggle()
+  stopA()
+  assert.equal(sidebar.snapshot(),false) // A newly mounted panel reads the same collapsed state.
+  const stopB=sidebar.subscribe(()=>seen.push(['B',sidebar.snapshot()]))
+  const stopC=sidebar.subscribe(()=>seen.push(['C',sidebar.snapshot()]))
+  sidebar.toggle()
+  assert.deepEqual(seen,[['A',false],['B',true],['C',true]])
+  stopB(); stopC()
+  sidebar.toggle()
+  assert.equal(sidebar.snapshot(),false)
+  assert.equal(seen.length,3)
+  assert.equal(createWorkspaceDisclosure().snapshot(),true)
+})
+test('left entry opens the existing right tab only when a session is mounted',()=>{
+  let session, shouldFail=false; const calls=[]
+  const tabs=[{sessionId:'session-b',kind,tabId:'other-tab'}]
+  const sidebar={mounted:{getSnapshot:()=>session},openTabs:{getSnapshot:()=>tabs},openTab(...args){calls.push(args); if (shouldFail) throw Error()}}
+  assert.equal(openFavorites(sidebar),false); assert.deepEqual(calls,[])
+  session='session-a'; assert.equal(openFavorites(sidebar),true); assert.deepEqual(calls,[[kind]])
+  tabs.push({sessionId:session,kind,tabId:'current-tab'})
+  assert.equal(openFavorites(sidebar),true); assert.deepEqual(calls.at(-1),[kind,{replaceTab:'current-tab'}])
+  shouldFail=true; assert.equal(openFavorites(sidebar),false)
+})
+test('left entry reveals the existing session before opening favorites from a global panel',async()=>{
+  let key='a', activePanelId='plugins', mounted, currentSignal=new AbortController()
+  let selects=0; const calls=[]
+  const current={getSnapshot:()=>({key})}
+  const layout={panelInfo:{getSnapshot:()=>({activePanelId})},
+    selectPanel(id){currentSignal.abort(); activePanelId=id; selects++},
+    beginNavigation(){currentSignal.abort(); currentSignal=new AbortController(); return currentSignal.signal},
+  }
+  const sidebar={mounted:{getSnapshot:()=>mounted},openTabs:{getSnapshot:()=>[]},openTab(value){calls.push([mounted,value])}}
+  const frames=[]
+  const navigator=createFavoritesEntryNavigator(sidebar,layout,current,()=>new Promise(resolve=>frames.push(resolve)))
+  const {launch}=navigator
+  let opening=launch(); assert.equal(activePanelId,null); assert.equal(selects,1); assert.deepEqual(calls,[])
+  frames.shift()(); await Promise.resolve(); assert.equal(frames.length,1)
+  mounted='a'; frames.shift()(); assert.equal(await opening,null); assert.deepEqual(calls,[['a',kind]])
+  await launch(); assert.equal(selects,1); assert.equal(calls.length,2)
+  activePanelId='plugins'; key=undefined; mounted=undefined
+  assert.equal(await launch(),'unavailablePanel'); assert.equal(activePanelId,'plugins'); assert.equal(selects,1)
+  key='a'; opening=launch(); layout.selectPanel('other'); frames.shift()(); assert.equal(await opening,null); assert.equal(calls.length,2)
+  activePanelId='plugins'; opening=launch(); key='b'; mounted='b'; frames.shift()(); assert.equal(await opening,null); assert.equal(calls.length,2)
+  activePanelId='plugins'; mounted=undefined; opening=launch()
+  mounted='b'; assert.equal(navigator.beforePaint(),true); assert.deepEqual(calls.at(-1),['b',kind])
+  assert.equal(navigator.beforePaint(),false); frames.shift()(); assert.equal(await opening,null); assert.equal(calls.length,3)
+  activePanelId='plugins'; mounted=undefined; opening=launch(); navigator.cancel()
+  mounted='b'; assert.equal(navigator.beforePaint(),false); frames.shift()(); assert.equal(await opening,null); assert.equal(calls.length,3)
+})
+test('left entry retries an unready right sidebar and reports bounded failure',async()=>{
+  const current={getSnapshot:()=>({key:'a'})}
+  const layout={panelInfo:{getSnapshot:()=>({activePanelId:null})},beginNavigation:()=>new AbortController().signal}
+  let remaining=1, attempts=0
+  const sidebar={mounted:{getSnapshot:()=> 'a'},openTabs:{getSnapshot:()=>[]},openTab(){attempts++; if (remaining-- > 0) throw Error()}}
+  const {launch}=createFavoritesEntryNavigator(sidebar,layout,current,async()=>{})
+  assert.equal(await launch(),null); assert.equal(attempts,2)
+  remaining=Infinity; attempts=0
+  assert.equal(await launch(),'failedPanel'); assert.equal(attempts,4)
+})
+test('carry the docked panel only to the latest mounted destination',()=>{
+  let current='a', expanded=true, fullscreen=false
+  const deferred=[], opened=[]
+  const open=sessionNavigator({openSession(id){if(id==='broken') throw Error(); current=id}}, {
+    mounted:{getSnapshot:()=>current},isExpanded:()=>expanded,isFullscreen:()=>fullscreen,
+    openTab(value){opened.push([current,value])},
+  }, fn=>deferred.push(fn), fn=>deferred.push(fn))
+  assert.equal(open('b'),true); assert.equal(open('c'),true)
+  deferred.splice(0).forEach(fn=>fn()); assert.deepEqual(opened,[['c',kind]])
+  open('d'); current='e'; deferred.shift()(); assert.equal(opened.length,1)
+  assert.equal(open('broken'),false); assert.equal(current,'e')
+  fullscreen=true; open('f'); assert.equal(deferred.length,0)
+  fullscreen=false; expanded=false; open('g'); assert.equal(deferred.length,0)
+  open('g'); assert.equal(deferred.length,0)
+})
+test('waits one frame for a cold sidebar and ignores a stale retry',()=>{
+  let current='a', ready=false, opened=0
+  const deferred=[], frames=[]
+  const open=sessionNavigator({openSession:id=>{current=id}}, {
+    mounted:{getSnapshot:()=>current},isExpanded:()=>true,isFullscreen:()=>false,
+    openTab(){if(!ready) throw Error(); opened++},
+  }, fn=>deferred.push(fn), fn=>frames.push(fn))
+  open('b'); deferred.shift()(); assert.equal(frames.length,1)
+  ready=true; frames.shift()(); assert.equal(opened,1)
+  ready=false; open('c'); deferred.shift()(); current='d'; ready=true
+  frames.shift()(); assert.equal(opened,1)
+})
+test('install contract, exports and loader identity',async()=>{
+  const read=f=>JSON.parse(readFileSync(f))
+  const pkg=read('package.json'), patch=read(pkg.dsh.bundle.patch)
+  assert.deepEqual(patch,[{insert:[{id:pkg.name+':dsh-session-favorites',name:pkg.name}]}])
+  assert.equal(typeof (await import(pkg.name)).apply,'function')
+  for(const f of ['icon','locale/zh.json','locale/en.json','client']) assert.ok(statSync(new URL(import.meta.resolve(pkg.name+'/'+f))).isFile())
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-sidebar-right'))
+  const source=readFileSync('client.js','utf8')
+  assert.ok(source.includes('sidebar.right.pane.tab'))
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-session-status'))
+  assert.ok(source.includes("'uiSession.sessionStatus'"))
+  assert.ok(source.includes('sidebar.session.action'))
+  assert.doesNotMatch(source,/sidebar[.]footer[.]action/)
+  assert.ok(source.includes("h('div',{className:'dsf-new-session-line'},children)"))
+  assert.doesNotMatch(source,/sidebar[.]panellist/)
+  assert.deepEqual(source.match(/layout[.]selectPanel\([^)]*\)/g),['layout.selectPanel(null)'])
+  let def
+  globalThis.window={__ModuleLoader__:{load:d=>{def=d}}}
+  try {await import(pkg.name+'/client'); assert.equal(def.id,pkg.name); assert.equal(typeof def.factory,'function')} finally {delete globalThis.window}
+})

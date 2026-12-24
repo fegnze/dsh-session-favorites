@@ -1,0 +1,439 @@
+const ns = 'dsh-session-favorites'
+export const kind = ns
+const zh = {title:'会话收藏夹', openPanel:'打开会话收藏夹', unavailablePanel:'请先打开一个会话', failedPanel:'无法打开会话收藏夹', all:'全部会话', saved:'已收藏', search:'搜索会话标题或项目名', guide:'收藏和查找会话', add:'收藏', remove:'取消收藏', empty:'暂无会话', none:'暂无收藏。可切换到「全部会话」并点击星标。', miss:'没有匹配的会话', unknown:'未命名会话', blank:'新会话', other:'未分组', archived:'已归档', loading:'正在加载会话…', error:'无法访问本机收藏，请检查本地存储', failed:'无法打开会话', projects:'项目列表加载失败', reorder:'调整顺序（拖动或按 ↑ / ↓）', reordered:'顺序已保存', workspaceTitle:'工作区', workspaceFilter:'按工作区筛选', allWorkspaces:'所有工作区', running:'运行中', unreadResult:'有未查看结果'}
+const en = {title:'Session favorites', openPanel:'Open session favorites', unavailablePanel:'Open a session first', failedPanel:'Could not open session favorites', all:'All sessions', saved:'Favorites', search:'Search by session title or project', guide:'Star and find sessions', add:'Add to favorites', remove:'Remove from favorites', empty:'No sessions yet', none:'Switch to All sessions and select a star to save a session.', miss:'No matching sessions', unknown:'Untitled session', blank:'New session', other:'Ungrouped', archived:'Archived', loading:'Loading sessions…', error:'Cannot access favorites. Check local storage.', failed:'Could not open session', projects:'Could not load projects', reorder:'Reorder (drag or press Up / Down)', reordered:'Order saved', workspaceTitle:'Workspaces', workspaceFilter:'Filter by workspace', allWorkspaces:'All workspaces', running:'Running', unreadResult:'Unread result'}
+
+export function primary(s) {
+  return s && s.origin !== 'side' && s.origin !== 'subagent'
+}
+function workspaceName(w,t) {
+  return w.title?.trim() || w.path?.split(/[\\/]/).filter(Boolean).pop() || w.path || t('other')
+}
+
+export function collect(ids, byId, workspaces, archived, t) {
+  const projects = new Map(), archive = new Set(archived)
+  for (const w of workspaces) {
+    const project = {id:w.workspaceId, name:workspaceName(w,t)}
+    for (const id of w.sessionIds) {
+      const memberships = projects.get(id) ?? []
+      if (!projects.has(id)) projects.set(id,memberships)
+      memberships.push(project)
+    }
+  }
+  const rows = []
+  for (const id of ids) {
+    const s = byId[id]
+    if (!primary(s)) continue
+    const title = s.title?.trim() || t(s.blank ? 'blank' : 'unknown')
+    const memberships = projects.get(id) ?? []
+    const project = memberships[0]?.name ?? t('other')
+    rows.push({id, title, project, workspaceIds:memberships.map(w=>w.id), archived:archive.has(id), time:s.updatedAt, dormant:s.blank && !s.retainedBy?.mainView,
+      text:`${title}\n${memberships.map(w=>w.name).join('\n') || project}`.toLowerCase()})
+  }
+  return rows.sort((a,b) => b.time - a.time)
+}
+
+export function toggleWorkspace(current, clicked) {
+  return current === clicked ? null : clicked
+}
+
+export function filterRows(rows, query, saved, workspace = null) {
+  const terms = query.trim().toLowerCase().split(/\s+/)
+  const matches = rows.filter(r => (!r.dormant || saved.has(r.id)) && terms.every(term => r.text.includes(term)) &&
+    (workspace===null || (workspace==='' ? !r.workspaceIds.length : r.workspaceIds.includes(workspace))))
+  return {matches, starred:matches.filter(r=>saved.has(r.id))}
+}
+
+export function sessionMarker(status, archived) {
+  if (!status || archived) return null
+  return status.running ? 'running' : status.completionUnread ? 'unreadResult' : null
+}
+
+export function orderedFavorites(rows, order) {
+  if (!order) return rows
+  const byId = new Map(rows.map(row => [row.id,row]))
+  return order.flatMap(id => byId.has(id) ? [byId.get(id)] : [])
+}
+
+export function favorites(getStorage) {
+  const legacy = ns + ':ids:v1', key = ns + ':ids:v2', listeners = new Set()
+  let state = {ids:new Set(), order:null, error:false}
+  function publish(ids, manual, error = false) {
+    state = {ids, order:manual ? [...ids] : null, error}
+    for (const fn of listeners) fn()
+  }
+  function read(storage) {
+    const raw = storage.getItem(key)
+    const saved = raw == null ? {ids:JSON.parse(storage.getItem(legacy) ?? '[]'), manual:false} : JSON.parse(raw)
+    if (typeof saved?.manual !== 'boolean' || !Array.isArray(saved.ids) || saved.ids.some(id => typeof id !== 'string')) throw Error('Invalid favorites')
+    return {ids:new Set(saved.ids), manual:saved.manual}
+  }
+  function refresh(event) {
+    if (event?.key != null && event.key !== key && event.key !== legacy) return
+    try { const {ids,manual} = read(getStorage()); publish(ids,manual) }
+    catch { publish(state.ids,Boolean(state.order),true) }
+  }
+  function change(transform) {
+    try {
+      const storage = getStorage(), current = read(storage), next = transform(current)
+      if (next) storage.setItem(key,JSON.stringify({ids:[...next.ids],manual:next.manual}))
+      const {ids,manual} = next ?? current
+      publish(ids,manual)
+      return Boolean(next)
+    } catch { publish(state.ids,Boolean(state.order),true); return false }
+  }
+  refresh()
+  return {
+    refresh, snapshot:() => state,
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) },
+    toggle(id) {
+      return change(current => {
+        if (current.ids.has(id)) current.ids.delete(id); else current.ids.add(id)
+        return current
+      })
+    },
+    move(from,to,after,visibleOrder) {
+      return change(({ids,manual}) => {
+        if (from === to || !ids.has(from) || !ids.has(to)) return null
+        // Seed the first manual order from the visible chronological order; keep hidden IDs.
+        const original = manual ? [...ids] : [...new Set([...visibleOrder.filter(id=>ids.has(id)),...ids])]
+        const next = original.filter(id=>id!==from)
+        next.splice(next.indexOf(to)+Number(after),0,from)
+        if (next.every((id,i)=>id===original[i])) return null
+        return {ids:new Set(next), manual:true}
+      })
+    },
+  }
+}
+
+export function createWorkspaceDisclosure() {
+  let expanded = true
+  const listeners = new Set()
+  return {
+    snapshot:()=>expanded,
+    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
+    toggle() {
+      expanded = !expanded
+      for (const listener of listeners) listener()
+    },
+  }
+}
+
+export function openFavorites(sidebar) {
+  const sessionId = sidebar.mounted.getSnapshot()
+  if (sessionId == null) return false
+  try {
+    const existing = sidebar.openTabs.getSnapshot().find(tab=>tab.sessionId===sessionId && tab.kind===kind)
+    // Point the page opener at the existing tab's pane so it reveals rather than duplicates it.
+    if (existing) sidebar.openTab(kind,{replaceTab:existing.tabId})
+    else sidebar.openTab(kind)
+    return true
+  } catch { return false }
+}
+
+export function createFavoritesEntryNavigator(sidebar,layout,current,nextFrame = () => new Promise(resolve=>requestAnimationFrame(resolve))) {
+  let pending = null
+  const panel = () => layout.panelInfo.getSnapshot().activePanelId
+  const session = () => current.getSnapshot().key
+  const isCurrent = item => pending===item && !item.signal?.aborted && session()===item.target && panel()===null
+  function beforePaint() {
+    const item = pending
+    if (!item || item.opened || item.opening || !isCurrent(item) || sidebar.mounted.getSnapshot()!==item.target) return false
+    item.opening = true
+    try { item.opened = openFavorites(sidebar); return item.opened }
+    finally { item.opening = false }
+  }
+  async function launch() {
+    const target = session()
+    pending = null
+    if (target == null) return 'unavailablePanel'
+    const item = {target,opened:false,opening:false,signal:null}
+    pending = item
+    try {
+      if (panel() !== null) layout.selectPanel(null)
+      if (!isCurrent(item) || item.opened || beforePaint()) return null
+      item.signal = layout.beginNavigation()
+      for (let frame=0; frame<3; frame++) {
+        await nextFrame()
+        if (!isCurrent(item) || item.opened || beforePaint()) return null
+      }
+      return 'failedPanel'
+    } catch { return pending===item && session()===target ? 'failedPanel' : null }
+    finally { if (pending===item) pending=null }
+  }
+  return {launch,beforePaint,cancel:()=>{pending=null}}
+}
+
+export function sessionNavigator(workspace, sidebar, defer = queueMicrotask, afterFrame = requestAnimationFrame) {
+  let request = 0
+  return id => {
+    const token = ++request
+    const from = sidebar.mounted.getSnapshot()
+    if (from === id) return true
+    const carry = from != null && sidebar.isExpanded() && !sidebar.isFullscreen()
+    try { workspace.openSession(id) } catch { return false }
+    if (carry) {
+      const reveal = retry => {
+        if (token !== request || sidebar.mounted.getSnapshot() !== id) return
+        try { sidebar.openTab(kind) } catch {
+          // A newly selected session may not have adopted a right-sidebar store yet.
+          if (retry) afterFrame(() => reveal(false))
+        }
+      }
+      defer(() => reveal(true))
+    }
+    return true
+  }
+}
+
+const styles = `
+.dsf-nav-stack{display:flex;flex:1 1 0;min-width:0;max-width:100%;flex-direction:column;gap:4px}
+.dsf-new-session-line{display:flex;align-items:center;gap:6px;min-width:0}
+.dsf-nav-stack[data-wide=true]{gap:2px;margin-block-end:-6px}
+.dsf-nav-stack[data-wide=false]{flex:none;width:36px;align-items:flex-start}
+.dsf-nav-stack[data-wide=false] .dsf-new-session-line{flex-direction:column;align-items:flex-start;gap:4px}
+.dsf-left-entry{min-width:0;max-width:100%;flex:none;color:var(--dsw-alias-label-secondary)}
+.dsf-left-entry .dsf-launch{box-sizing:border-box;display:grid;place-items:center;width:36px;height:32px;padding:0;background:transparent;border:0;border-radius:8px;color:inherit;cursor:pointer;-webkit-app-region:no-drag}
+.dsf-nav-stack[data-wide=true] .dsf-launch{display:flex;align-items:center;gap:var(--dsh-sidebar-label-gap,6px);width:100%;padding-inline:calc(var(--dsh-sidebar-row-padding,12px) - var(--dsh-sidebar-paint-inset,3px) - 1px);border-radius:var(--dsw-radius-md,8px);color:var(--dsw-alias-label-primary);font:inherit;line-height:22px;text-align:start}
+.dsf-nav-stack[data-wide=true] .dsf-launch[data-failed=true]{color:var(--dsw-alias-state-error-primary)}
+.dsf-launch svg{flex:none}
+.dsf-launch span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsf-launch:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.dsf-launch:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
+.dsf-left-entry .dsf-launch[data-failed=true]{color:var(--dsw-alias-state-error-primary)}
+.dsf-left-feedback{display:block;padding:0 8px;font-size:12px;line-height:1.4;color:var(--dsw-alias-label-secondary)}
+.dsf-page{box-sizing:border-box;height:100%;min-height:0;min-width:0;width:100%;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);font-size:14px}
+.dsf-page button,.dsf-toggle{appearance:none;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:8px;padding:7px 10px;line-height:1.4}
+.dsf-page button:hover:not(:disabled),.dsf-toggle:hover,.dsf-row:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.dsf-page :focus-visible,.dsf-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
+.dsf-inner{box-sizing:border-box;width:100%;padding:0 10px}
+.dsf-tabs,.dsf-row{display:flex;align-items:center;gap:6px}
+.dsf-project,.dsf-tabs,.dsf-state{color:var(--dsw-alias-label-secondary);font-size:13px}
+.dsf-page input{box-sizing:border-box;width:100%;margin-top:10px;padding:7px 9px;border-radius:10px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:inherit;font:inherit}
+.dsf-page input::placeholder{color:var(--dsw-alias-label-secondary)}
+.dsf-tabs{padding:7px 0;flex-wrap:wrap}
+.dsf-tabs button[aria-pressed=true]{background:var(--dsw-alias-interactive-bg-active);color:var(--dsw-alias-label-primary);font-weight:600}
+.dsf-tabs span{margin-inline-start:7px;font-size:12px;font-variant-numeric:tabular-nums}
+.dsf-scroll{overflow:auto;min-height:0;flex:1;padding-bottom:20px}
+.dsf-row{padding:3px 6px;border-radius:10px;content-visibility:auto;contain-intrinsic-size:auto 52px}
+.dsf-page .dsf-open{min-width:0;flex:1;text-align:start;padding:5px 4px}
+.dsf-page .dsf-handle{display:inline-grid;place-items:center;width:24px;height:32px;flex:none;padding:0;cursor:grab;color:var(--dsw-alias-label-secondary);user-select:none;-webkit-app-region:no-drag}
+.dsf-page .dsf-handle:active{cursor:grabbing}
+.dsf-row[data-drop=before]{box-shadow:inset 0 2px var(--dsw-alias-brand-primary)}
+.dsf-row[data-drop=after]{box-shadow:inset 0 -2px var(--dsw-alias-brand-primary)}
+.dsf-row[data-dragging=true]{opacity:.55}
+.dsf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dsf-open:disabled{opacity:.65;cursor:default}
+.dsf-open span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dsf-open .dsf-title-line{display:flex;align-items:center;gap:6px}
+.dsf-title-line .dsf-title-text{min-width:0}
+.dsf-title-line .dsf-status{display:inline-grid;place-items:center;flex:none;width:12px;height:12px;color:var(--dsw-alias-brand-primary)}
+.dsf-status::before{content:'';box-sizing:border-box;display:block;border-radius:50%}
+.dsf-status[data-status=running]::before{width:11px;height:11px;border:1.5px solid currentColor;border-inline-end-color:transparent;animation:dsf-status-spin .8s linear infinite}
+.dsf-status[data-status=unreadResult]::before{width:6px;height:6px;background:currentColor}
+@keyframes dsf-status-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.dsf-status[data-status=running]::before{animation:none}}
+.dsf-workspace-band{border-block:1px solid var(--dsw-alias-border-l2);padding-block:6px;margin-block-end:6px}
+.dsf-page .dsf-disclosure{box-sizing:border-box;display:flex;align-items:center;gap:6px;width:100%;min-width:0;text-align:start;padding:4px 5px;border-radius:6px;color:var(--dsw-alias-label-secondary);font-size:12px}
+.dsf-disclosure svg,.dsf-disclosure-label{flex:none}
+.dsf-disclosure[aria-expanded=true] svg{transform:rotate(90deg)}
+.dsf-workspace-summary{min-width:0;margin-inline-start:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsf-workspaces{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:5px;max-height:96px;overflow:auto;padding:2px 0 4px}
+.dsf-page .dsf-workspace{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:4px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;color:var(--dsw-alias-label-secondary)}
+.dsf-page .dsf-workspace[aria-pressed=true]{background:var(--dsw-alias-interactive-bg-active);color:var(--dsw-alias-label-primary);font-weight:600}
+.dsf-project{margin-top:3px;font-size:12px}
+.dsf-page .dsf-toggle,.dsf-toggle{display:inline-grid;place-items:center;width:32px;height:32px;flex:none;padding:0;color:var(--dsw-alias-label-secondary);-webkit-app-region:no-drag}
+.dsf-page .dsf-toggle[aria-pressed=true],.dsf-toggle[aria-pressed=true]{color:var(--dsw-alias-state-warn-primary)}
+.dsf-error{font-size:12px;color:var(--dsw-alias-state-error-primary)}
+.dsf-state{text-align:center;padding:18px 6px}
+`
+function Star({size=17,active=false}) {
+  return h('svg',{width:size,height:size,viewBox:'0 0 24 24',stroke:'currentColor',strokeWidth:1.7,strokeLinejoin:'round',fill:active?'currentColor':'none','aria-hidden':true},h('path',{d:'M12 2.3 15 8.6 22 9.5 16.9 14.4 18.2 21.3 12 18 5.8 21.3 7.1 14.4 2 9.5 9 8.6Z'}))
+}
+function apply(ctx) {
+  for (const [lang,dict] of Object.entries({zh,en})) ctx.effect(() => ctx.locale.register(ns,lang,dict))
+  const store = favorites(() => window.localStorage)
+  ctx.effect(() => {
+    window.addEventListener('storage',store.refresh)
+    return () => window.removeEventListener('storage',store.refresh)
+  })
+  const useStars = () => React.useSyncExternalStore(store.subscribe,store.snapshot)
+  // The native sidebar mounts a separate pane in each session. Share this UI state.
+  const disclosure = createWorkspaceDisclosure()
+  const open = sessionNavigator(ctx.uiWorkspace,ctx.sidebarRight)
+  function toggle(id, active, t, title='') {
+    const label = t(active?'remove':'add') + (title ? ` · ${title}` : '')
+    return h('button',{type:'button',className:'dsf-toggle',title:label,'aria-label':label,'aria-pressed':active,onClick:e => {e.stopPropagation();store.toggle(id)}},h(Star,{active}))
+  }
+  const current = ctx.uiSession.adapter.current
+  const entryNavigator = createFavoritesEntryNavigator(ctx.sidebarRight,ctx.layout,current)
+  ctx.effect(() => entryNavigator.cancel)
+  const subscribePanel = listener => ctx.layout.panelInfo.subscribe(listener)
+  const selectedPanel = () => ctx.layout.panelInfo.getSnapshot().activePanelId
+  const subscribeRight = listener => ctx.sidebarRight.mounted.subscribe(listener)
+  const rightSession = () => ctx.sidebarRight.mounted.getSnapshot()
+  const selectedSession = () => current.getSnapshot().key
+  function LeftEntry({children,wide,t}) {
+    const session = React.useSyncExternalStore(current.subscribe,selectedSession)
+    const panel = React.useSyncExternalStore(subscribePanel,selectedPanel)
+    const mounted = React.useSyncExternalStore(subscribeRight,rightSession)
+    // Try before paint; store adoption may lag and is covered by a bounded retry.
+    React.useLayoutEffect(() => { entryNavigator.beforePaint() },[session,panel,mounted])
+    const [feedback,setFeedback] = React.useState(null)
+    const launchSequence = React.useRef(0)
+    const message = feedback?.session === session ? feedback?.message : null
+    const tooltip = t(message || 'openPanel')
+    async function launch() {
+      const sequence = ++launchSequence.current
+      const message = await entryNavigator.launch()
+      if (sequence === launchSequence.current) setFeedback(message ? {session,message} : null)
+    }
+    return h('div',{className:'dsf-nav-stack','data-wide':wide},h('style',null,styles),
+      h('div',{className:'dsf-new-session-line'},children),
+      h('div',{className:'dsf-left-entry'},
+        h('button',{type:'button',className:'dsf-launch',title:tooltip,'aria-label':t('openPanel'),'data-failed':message==='failedPanel',onClick:launch},
+          h(Star,{size:wide?16:17}),wide && h('span',null,t('title'))),
+        h('span',{className:wide && message?'dsf-left-feedback':'dsf-sr',role:'status'},message ? t(message) : '')))
+  }
+  function Header({sessionId,useSessions,t}) {
+    const visible = useSessions(s => Boolean(primary(s.byId[sessionId])))
+    const state = useStars()
+    if (!visible) return null
+    return h(React.Fragment,null,h('style',null,styles),toggle(sessionId,state.ids.has(sessionId),t),state.error && h('span',{role:'alert',className:'dsf-error'},t('error')))
+  }
+  function SessionStatusMark({id,archived,useSessionStatus,t}) {
+    const marker = useSessionStatus(table=>sessionMarker(table.get(id),archived))
+    if (!marker) return null
+    const label = t(marker)
+    return h('span',{className:'dsf-status','data-status':marker,title:label},h('span',{className:'dsf-sr'},label))
+  }
+  function FavoritesPane({useSessions,useWorkspaces,useSessionStatus,t}) {
+    const ids = useSessions(s => s.ids), byId = useSessions(s => s.byId)
+    const items = useWorkspaces(s => s.items), archived = useWorkspaces(s => s.archivedSessionIds)
+    const waiting = useSessions(s => s.phase === 'pending')
+    const pending = useWorkspaces(s => s.phase === 'pending'), problem = useWorkspaces(s => s.state === 'error')
+    const state = useStars()
+    const [only,setOnly] = React.useState(true), [query,setQuery] = React.useState(''), [failed,setFailed] = React.useState(false)
+    const rows = React.useMemo(() => collect(ids,byId,items,archived,t),[ids,byId,items,archived,t,t('unknown')])
+    const [workspace,setWorkspace] = React.useState(null)
+    const workspacesExpanded = React.useSyncExternalStore(disclosure.subscribe,disclosure.snapshot)
+    const workspacesGroupId = React.useId()
+    const selectedWorkspace = workspace==='' || items.some(w=>w.workspaceId===workspace) ? workspace : null
+    const {matches, starred:saved} = filterRows(rows,query,state.ids,selectedWorkspace)
+    const workspaces = React.useMemo(() => {
+      const entries = items.map(w=>({id:w.workspaceId, label:workspaceName(w,t), path:w.path}))
+      const counts = new Map()
+      for (const w of entries) counts.set(w.label,(counts.get(w.label) ?? 0)+1)
+      const occurrences = new Map()
+      return entries.map(w=>{
+        if (counts.get(w.label)===1) return {...w,title:w.label}
+        const number=(occurrences.get(w.label) ?? 0)+1
+        occurrences.set(w.label,number)
+        const label=`${w.label} · ${number}`
+        return {...w,label,title:w.path ? `${label} · ${w.path}` : label}
+      })
+    },[items,t,t('other')])
+    React.useEffect(() => { if (workspace!==selectedWorkspace && !waiting && !pending && !problem) setWorkspace(null) },[workspace,selectedWorkspace,waiting,pending,problem])
+    const shown = only ? orderedFavorites(saved,state.order) : matches
+    const loading = waiting || (pending && !problem)
+    const canSort = !loading && only && selectedWorkspace===null && !query.trim() && shown.length > 1
+    const drag = React.useRef(null)
+    const handles = React.useRef(new Map()), restoreFocus = React.useRef(null)
+    const [moving,setMoving] = React.useState(null), [drop,setDrop] = React.useState(null)
+    const [notice,setNotice] = React.useState(null)
+    const resetDrag = () => { drag.current=null; setMoving(null); setDrop(null) }
+    function move(from,to,after) {
+      if (store.move(from,to,after,shown.map(r=>r.id))) {
+        const moved=orderedFavorites(shown,store.snapshot().order)
+        setNotice({title:shown.find(r=>r.id===from).title, position:moved.findIndex(r=>r.id===from)+1, total:moved.length})
+        return true
+      }
+      return false
+    }
+    function dropProps(id) {
+      if (!canSort) return {}
+      function target(e) {
+        const rect=e.currentTarget.getBoundingClientRect()
+        return {id,after:e.clientY>=rect.top+rect.height/2}
+      }
+      return {
+        onDragOver(e) {
+          if (drag.current==null || drag.current===id) { if (drop) setDrop(null); return }
+          e.preventDefault(); e.dataTransfer.dropEffect='move'
+          const next=target(e)
+          if (drop?.id!==id || drop.after!==next.after) setDrop(next)
+        },
+        onDragLeave(e) { if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setDrop(old=>old?.id===id ? null : old) },
+        onDrop(e) {
+          const from=drag.current
+          if (from==null) return
+          e.preventDefault(); resetDrag()
+          if (from!==id && shown.some(r=>r.id===from)) move(from,id,target(e).after)
+        },
+      }
+    }
+    function handle(r,index) {
+      if (!canSort) return null
+      const label=t('reorder')+' · '+r.title
+      return h('button',{type:'button',className:'dsf-handle',title:label,'aria-label':label,'aria-keyshortcuts':'ArrowUp ArrowDown',draggable:true,
+        ref:el=>{ if (el) handles.current.set(r.id,el); else handles.current.delete(r.id) },
+        onDragStart(e) {
+          e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('application/x-dsh-favorite',r.id)
+          drag.current=r.id; setMoving(r.id); setDrop(null)
+        },
+        onDragEnd:resetDrag,
+        onKeyDown(e) {
+          const step=e.key==='ArrowUp' ? -1 : e.key==='ArrowDown' ? 1 : 0
+          if (!step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+          e.preventDefault()
+          const next=shown[index+step]
+          if (next && move(r.id,next.id,step>0)) restoreFocus.current=r.id
+        },
+      },h('svg',{width:14,height:14,viewBox:'0 0 14 14',fill:'currentColor','aria-hidden':true},[3,7,11].flatMap(y=>[5,9].map(x=>h('circle',{key:x+':'+y,cx:x,cy:y,r:1.1})))))
+    }
+    const scroll = React.useRef(null)
+    React.useEffect(() => { if (scroll.current) scroll.current.scrollTop=0; resetDrag() },[query,only,selectedWorkspace])
+    const chip = (value,label,count) => h('button',{type:'button','aria-pressed':only===value,onClick:()=>setOnly(value)},t(label),h('span',null,count))
+    const selectedLabel = selectedWorkspace===null ? t('allWorkspaces') : selectedWorkspace==='' ? t('other') : workspaces.find(w=>w.id===selectedWorkspace)?.label
+    const workspaceChip = (id,label,title=label) => h('button',{key:id===null?'all':`ws:${id}`,type:'button',className:'dsf-workspace',title,'aria-label':title,'aria-pressed':selectedWorkspace===id,onClick:()=>setWorkspace(current=>toggleWorkspace(current,id))},label)
+    const sourceVisible = moving==null || shown.some(r=>r.id===moving)
+    React.useEffect(() => { if (moving && (!canSort || !sourceVisible)) resetDrag() },[moving,canSort,sourceVisible])
+    React.useLayoutEffect(() => {
+      const id=restoreFocus.current
+      if (id==null) return
+      restoreFocus.current=null
+      const el=handles.current.get(id)
+      if (el) el.focus()
+    },[notice])
+    return h('section',{className:'dsf-page','aria-label':t('title')},h('style',null,styles),
+      h('div',{className:'dsf-inner'},
+        h('input',{type:'search','aria-label':t('search'),placeholder:t('search'),value:query,onChange:e=>setQuery(e.target.value)}),
+        h('div',{className:'dsf-tabs'},chip(true,'saved',saved.length),chip(false,'all',matches.length)),
+        h('div',{className:'dsf-workspace-band'},
+          h('button',{type:'button',className:'dsf-disclosure','aria-expanded':workspacesExpanded,'aria-controls':workspacesGroupId,onClick:disclosure.toggle},
+            h('svg',{width:12,height:12,viewBox:'0 0 12 12',fill:'none',stroke:'currentColor',strokeWidth:1.4,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:'m4.5 2.8 3 3.2-3 3.2'})),
+            h('span',{className:'dsf-disclosure-label'},t('workspaceTitle')),
+            !workspacesExpanded && h('span',{className:'dsf-workspace-summary',title:selectedLabel},selectedLabel)),
+          h('div',{id:workspacesGroupId,hidden:!workspacesExpanded},
+            h('div',{className:'dsf-workspaces',role:'group','aria-label':t('workspaceFilter')},workspaceChip(null,t('allWorkspaces')),workspaces.map(w=>workspaceChip(w.id,w.label,w.title)),workspaceChip('',t('other'))))),
+        (state.error || failed || problem) && h('div',{role:'alert',className:'dsf-error'},t(state.error?'error':failed?'failed':'projects'))),
+      h('div',{className:'dsf-scroll',ref:scroll},h('div',{className:'dsf-inner'},
+        loading || !shown.length ? h('div',{className:'dsf-state',role:'status'},t(loading?'loading':(query.trim() || selectedWorkspace!==null)?'miss':only?'none':'empty')) :
+        shown.map((r,index)=>h('div',{className:'dsf-row',key:r.id,'data-dragging':moving===r.id,'data-drop':drop?.id===r.id ? (drop.after?'after':'before') : undefined,...dropProps(r.id)},
+          handle(r,index),
+          h('button',{type:'button',className:'dsf-open',disabled:r.archived,title:r.title+' · '+r.project,onClick:()=>setFailed(!open(r.id))},h('span',{className:'dsf-title-line'},h('span',{className:'dsf-title-text'},r.title),h(SessionStatusMark,{id:r.id,archived:r.archived,useSessionStatus,t})),h('span',{className:'dsf-project'},r.project,r.archived?' · '+t('archived'):'')),
+          toggle(r.id,state.ids.has(r.id),t,r.title))))),
+      h('div',{className:'dsf-sr',role:'status'},notice && t('reordered')+' · '+notice.title+' · '+notice.position+'/'+notice.total))
+  }
+  const t = ctx.locale.bind(ns)
+  ctx.effect(() => ctx.sidebarRightTabs.register({
+    id:panel,kind,title:()=>t('title'),
+    guide:[{id:kind,icon:Star,order:30,title:()=>t('title'),description:()=>t('guide')}],
+  }))
+  const seat = 'sidebar.right.pane.tab'
+  ctx.slots.inject(seat,()=>ctx.slots.register({name:seat,key:panel,locale:ns},FavoritesPane))
+  const entry = 'sidebar.session.action'
+  ctx.slots.inject(entry,()=>ctx.slots.register({name:entry,id:panel+':left-entry',locale:ns},LeftEntry))
+  const name = 'conversation.session.header.actions'
+  ctx.slots.inject(name,()=>ctx.slots.register({name,id:panel+':star',order:-20,locale:ns},Header))
+}
