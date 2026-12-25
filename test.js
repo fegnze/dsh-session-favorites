@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync, statSync} from 'node:fs'
-import {collect,filterRows,worktreeName,toggleWorkspace,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
+import {locationGroups,locateStep,currentItem,workspaceListPreference,recentVisits,observeVisits,collect,filterRows,worktreeName,toggleWorkspace,sessionMenuTarget,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
 
 const data = {a:{title:'Review',updatedAt:1},b:{title:'Review',updatedAt:4},c:{title:'其他',updatedAt:2},d:{origin:'subagent'},e:{blank:true,updatedAt:3}}
 const items = [{workspaceId:'design',title:'设计组',sessionIds:['a','d']},{workspaceId:'alpha',path:'/work/Alpha',sessionIds:['b']}]
@@ -25,6 +25,15 @@ test('clicking a selected workspace chip restores the default selection',()=>{
   assert.equal(toggleWorkspace(null,null),null)
   assert.equal(toggleWorkspace(null,''),'')
   assert.equal(toggleWorkspace('',''),null)
+})
+test('native menus target the clicked row, including archives, and skip blank sessions',()=>{
+  const row=rows.find(r=>r.id==='a')
+  const target=sessionMenuTarget(row)
+  assert.deepEqual(target,{kind:'session',value:{sessionId:'a',displayTitle:'Review'}})
+  assert.equal(sessionMenuTarget(rows.find(r=>r.id==='b')).value.sessionId,'b')
+  assert.equal(sessionMenuTarget(rows.find(r=>r.id==='c')).value.sessionId,'c')
+  assert.equal(sessionMenuTarget(rows.find(r=>r.id==='e')),undefined)
+  assert.equal(target.value.sessionId,'a')
 })
 test('session markers prioritize live execution and hide for archived or read sessions',()=>{
   assert.equal(sessionMarker({running:true,completionUnread:true},false),'running')
@@ -86,6 +95,32 @@ function storageWith(seed=[]) {
   const api={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)}
   return {data,api,create:()=>favorites(()=>api)}
 }
+test('recent history follows visible sessions, not updates, and survives reload',()=>{
+  const {api,data}=storageWith(['c'])
+  const history=recentVisits(()=>api)
+  let selected='a', notify, disposed=false
+  const stop=observeVisits({getSnapshot:()=>selected,subscribe(fn){notify=fn;return ()=>{disposed=true}}},history)
+  assert.deepEqual(history.snapshot().order,['a'])
+  for (const id of ['b',undefined,'c','b','a','a']) {selected=id;notify()}
+  assert.deepEqual(history.snapshot().order,['a','b','c'])
+  const restored=recentVisits(()=>api)
+  assert.deepEqual(restored.snapshot().order,['a','b','c'])
+  const saved=new Set(['c'])
+  const visible=(query,workspace)=>ids(orderedFavorites(filterRows(rows,query,saved,workspace).matches,restored.snapshot().order))
+  assert.deepEqual(visible('',null),['a','b'])
+  assert.deepEqual(visible('review','alpha'),['b'])
+  assert.deepEqual(visible('其他',null),[])
+  assert.deepEqual(ids(filterRows(rows,'',saved).matches),['b','a'])
+  assert.equal(data.get(v1),'["c"]'); assert.equal(data.has(v2),false)
+  stop(); assert.ok(disposed)
+})
+test('recent visits merge same-origin records and degrade safely when storage is unavailable',()=>{
+  const {api}=storageWith(); const first=recentVisits(()=>api), second=recentVisits(()=>api)
+  first.visit('a'); second.visit('b'); first.refresh({key:'dsh-session-favorites:recent:v1'})
+  assert.deepEqual(first.snapshot().order,['b','a'])
+  const memory=recentVisits(()=>{throw Error()}); memory.visit('a'); memory.visit('b')
+  assert.equal(memory.snapshot().error,true); assert.deepEqual(memory.snapshot().order,['b','a'])
+})
 test('legacy favorites keep chronological ordering until a real move',()=>{
   const {data,create}=storageWith(['a','b','c'])
   const store=create(), list=filterRows(rows,'',store.snapshot().ids).starred
@@ -120,6 +155,39 @@ test('failed writes never claim success or change order',()=>{
   assert.equal(store.move('b','a',false,['a','b']),false)
   assert.ok(store.snapshot().error); assert.equal(store.snapshot().order,null)
   assert.equal(store.toggle('new'),false); assert.equal(store.snapshot().ids.size,2)
+})
+test('current session is independent from list filters and does not affect counts',()=>{
+  const view=filterRows(rows,'does-not-match',new Set(),'alpha')
+  assert.equal(view.matches.length,0)
+  assert.equal(currentItem(rows,'a').title,'Review')
+  for (const id of ['e','c','missing',undefined]) assert.equal(currentItem(rows,id),undefined)
+  assert.equal(view.matches.length,0)
+})
+test('locate by identity, expand only the nearest necessary group and overflow',()=>{
+  const row={id:'s',workspaceIds:['child']}
+  const groups=locationGroups(row,[{workspaceId:'root',path:'/repo'},{workspaceId:'child',path:'/repo/sub'},{workspaceId:'wrong',path:'/rep'}])
+  assert.deepEqual(groups,['child','root'])
+  assert.deepEqual(locationGroups({workspaceIds:[]},[]),[''])
+  const entries=new Map(), lookup=(type,key)=>entries.get(type+':'+key)
+  const closed={getAttribute:()=> 'false'},expanded={getAttribute:()=> 'true'}
+  entries.set('workspace:root',closed)
+  assert.equal(locateStep(row,groups,lookup).expand,closed)
+  entries.set('workspace:child',expanded);entries.set('overflow:child',closed)
+  assert.equal(locateStep(row,groups,lookup).expand,closed)
+  entries.set('overflow:child',expanded);assert.deepEqual(locateStep(row,groups,lookup),{})
+  entries.set('session:s',{id:'exact'});assert.equal(locateStep(row,groups,lookup).target.id,'exact')
+})
+test('native workspace fold is local, independent, and defaults to visible',()=>{
+  const {api,data}=storageWith(['a'])
+  const pref=workspaceListPreference(()=>api)
+  assert.equal(pref.read(),false)
+  assert.equal(pref.save(true),true)
+  assert.equal(workspaceListPreference(()=>api).read(),true)
+  assert.equal(data.get(v1),'["a"]'); assert.equal(data.has(v2),false)
+  assert.equal(pref.save(false),true); assert.equal(pref.read(),false)
+  data.set(pref.key,'invalid');assert.equal(pref.read(),false)
+  const denied=workspaceListPreference(()=>{throw Error()})
+  assert.equal(denied.read(),false);assert.equal(denied.save(true),false)
 })
 test('workspace disclosure survives switching to a newly mounted session pane',()=>{
   const sidebar=createWorkspaceDisclosure(), seen=[]
@@ -223,7 +291,8 @@ test('install contract, exports and loader identity',async()=>{
   assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-session-status'))
   assert.ok(source.includes("'uiSession.sessionStatus'"))
   assert.ok(source.includes('sidebar.session.action'))
-  assert.doesNotMatch(source,/sidebar[.]footer[.]action/)
+  assert.ok(source.includes("id:panel+':workspace-fold'"))
+  assert.ok(source.includes("name:entry,id:panel+':left-entry'"))
   assert.ok(source.includes("h('div',{className:'dsf-new-session-line'},children)"))
   assert.doesNotMatch(source,/sidebar[.]panellist/)
   assert.deepEqual(source.match(/layout[.]selectPanel\([^)]*\)/g),['layout.selectPanel(null)'])

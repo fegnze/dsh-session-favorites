@@ -1,6 +1,6 @@
 {
   "name": "@fegnze/dsh-session-favorites",
-  "version": "1.8.0",
+  "version": "1.12.3",
   "private": true,
   "type": "module",
   "description": "Search and star sessions across projects on this device.",
@@ -31,7 +31,7 @@
       "platform": "web",
       "immediately": true,
       "inject": [
-        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-context-menu", "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-workspace",
         "@deepseek-ai/dsh-client-ui-session",
         "@deepseek-ai/dsh-client-ui-session-status",

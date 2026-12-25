@@ -1,7 +1,7 @@
 const ns = 'dsh-session-favorites'
 export const kind = ns
-const zh = {title:'会话收藏夹', openPanel:'打开会话收藏夹', unavailablePanel:'请先打开一个会话', failedPanel:'无法打开会话收藏夹', all:'全部会话', saved:'已收藏', search:'搜索会话标题或项目名', guide:'收藏和查找会话', add:'收藏', remove:'取消收藏', empty:'暂无会话', emptyArchived:'暂无已归档会话', none:'暂无收藏。可在「全部会话」或「已归档」中点击星标。', miss:'没有匹配的会话', unknown:'未命名会话', blank:'新会话', other:'未分组', archived:'已归档', loading:'正在加载会话…', error:'无法访问本机收藏，请检查本地存储', failed:'无法打开会话', projects:'项目列表加载失败', reorder:'调整顺序（拖动或按 ↑ / ↓）', reordered:'顺序已保存', workspaceTitle:'工作区', workspaceFilter:'按工作区筛选', allWorkspaces:'所有工作区', running:'运行中', unreadResult:'有未查看结果', worktreeLabel:'工作树：'}
-const en = {title:'Session favorites', openPanel:'Open session favorites', unavailablePanel:'Open a session first', failedPanel:'Could not open session favorites', all:'All sessions', saved:'Favorites', search:'Search by session title or project', guide:'Star and find sessions', add:'Add to favorites', remove:'Remove from favorites', empty:'No sessions yet', emptyArchived:'No archived sessions yet', none:'Select a star in All sessions or Archived to save a session.', miss:'No matching sessions', unknown:'Untitled session', blank:'New session', other:'Ungrouped', archived:'Archived', loading:'Loading sessions…', error:'Cannot access favorites. Check local storage.', failed:'Could not open session', projects:'Could not load projects', reorder:'Reorder (drag or press Up / Down)', reordered:'Order saved', workspaceTitle:'Workspaces', workspaceFilter:'Filter by workspace', allWorkspaces:'All workspaces', running:'Running', unreadResult:'Unread result', worktreeLabel:'Worktree: '}
+const zh = {title:'会话收藏夹', currentLabel:'当前会话', currentBadge:'当前', locate:'在左侧工作区定位', locateHidden:'左栏未显示此会话，请检查视图筛选或展开对应项目', locateArchived:'此会话已归档，未自动恢复', locateSearch:'请先退出左侧栏搜索再定位', more:'会话操作', openPanel:'打开会话收藏夹', unavailablePanel:'请先打开一个会话', failedPanel:'无法打开会话收藏夹', all:'全部会话', saved:'已收藏', recent:'最近会话', emptyRecent:'暂无最近访问的会话', recentError:'最近访问记录暂时无法保存', search:'搜索会话标题或项目名', guide:'收藏和查找会话', add:'收藏', remove:'取消收藏', empty:'暂无会话', emptyArchived:'暂无已归档会话', none:'暂无收藏。可在「全部会话」或「已归档」中点击星标。', miss:'没有匹配的会话', unknown:'未命名会话', blank:'新会话', other:'未分组', archived:'已归档', loading:'正在加载会话…', error:'无法访问本机收藏，请检查本地存储', failed:'无法打开会话', projects:'项目列表加载失败', reorder:'调整顺序（拖动或按 ↑ / ↓）', reordered:'顺序已保存', foldList:'收起工作区列表', unfoldList:'展开工作区列表', foldError:'无法保存工作区折叠状态', workspaceTitle:'工作区', workspaceFilter:'按工作区筛选', allWorkspaces:'所有工作区', running:'运行中', unreadResult:'有未查看结果', worktreeLabel:'工作树：'}
+const en = {title:'Session favorites', currentLabel:'Current session', currentBadge:'Current', locate:'Locate in left sidebar', locateHidden:'Not visible. Check the sidebar filters or expand the project.', locateArchived:'This session is archived and has not been restored.', locateSearch:'Close sidebar search before locating a session.', more:'Session actions', openPanel:'Open session favorites', unavailablePanel:'Open a session first', failedPanel:'Could not open session favorites', all:'All sessions', saved:'Favorites', recent:'Recent sessions', emptyRecent:'No recent sessions yet', recentError:'Recent visits could not be saved', search:'Search by session title or project', guide:'Star and find sessions', add:'Add to favorites', remove:'Remove from favorites', empty:'No sessions yet', emptyArchived:'No archived sessions yet', none:'Select a star in All sessions or Archived to save a session.', miss:'No matching sessions', unknown:'Untitled session', blank:'New session', other:'Ungrouped', archived:'Archived', loading:'Loading sessions…', error:'Cannot access favorites. Check local storage.', failed:'Could not open session', projects:'Could not load projects', reorder:'Reorder (drag or press Up / Down)', reordered:'Order saved', foldList:'Collapse workspace list', unfoldList:'Expand workspace list', foldError:'Cannot save workspace visibility', workspaceTitle:'Workspaces', workspaceFilter:'Filter by workspace', allWorkspaces:'All workspaces', running:'Running', unreadResult:'Unread result', worktreeLabel:'Worktree: '}
 
 export function primary(s) {
   return s && s.origin !== 'side' && s.origin !== 'subagent'
@@ -38,7 +38,7 @@ export function collect(ids, byId, workspaces, archived, t) {
     const title = s.title?.trim() || t(s.blank ? 'blank' : 'unknown')
     const memberships = projects.get(id) ?? []
     const project = memberships[0]?.name ?? t('other')
-    rows.push({id, title, project, worktree:worktreeName(s.projectionValues?.forgeWorktree), workspaceIds:memberships.map(w=>w.id), archived:archive.has(id), time:s.updatedAt, dormant:s.blank && !s.retainedBy?.mainView,
+    rows.push({id, title, project, blank:!!s.blank, worktree:worktreeName(s.projectionValues?.forgeWorktree), workspaceIds:memberships.map(w=>w.id), archived:archive.has(id), time:s.updatedAt, dormant:s.blank && !s.retainedBy?.mainView,
       text:`${title}\n${memberships.map(w=>w.name).join('\n') || project}`.toLowerCase()})
   }
   return rows.sort((a,b) => b.time - a.time)
@@ -55,6 +55,11 @@ export function filterRows(rows, query, saved, workspace = null) {
   return {matches:matches.filter(r=>!r.archived), archived:matches.filter(r=>r.archived), starred:matches.filter(r=>saved.has(r.id))}
 }
 
+export function sessionMenuTarget(row) {
+  if (row.blank) return undefined
+  return {kind:'session',value:{sessionId:row.id,displayTitle:row.title}}
+}
+
 export function sessionMarker(status, archived) {
   if (!status || archived) return null
   return status.running ? 'running' : status.completionUnread ? 'unreadResult' : null
@@ -64,6 +69,45 @@ export function orderedFavorites(rows, order) {
   if (!order) return rows
   const byId = new Map(rows.map(row => [row.id,row]))
   return order.flatMap(id => byId.has(id) ? [byId.get(id)] : [])
+}
+
+export function recentVisits(getStorage) {
+  const key = ns + ':recent:v1'
+  const listeners = new Set()
+  let state = {order:[],error:false}
+  function publish(order,error) {
+    state = {order,error}
+    for (const listener of listeners) listener()
+  }
+  function load() {
+    const ids = JSON.parse(getStorage().getItem(key) ?? '[]')
+    if (!Array.isArray(ids) || ids.some(id=>typeof id!=='string' || !id)) throw Error('Invalid visits')
+    return [...new Set(ids)]
+  }
+  function refresh(event) {
+    if (event?.key != null && event.key!==key) return
+    try { publish(load(),false) } catch { publish(state.order,true) }
+  }
+  function visit(id) {
+    if (typeof id!=='string' || !id) return
+    let order = state.order
+    try {
+      const latest = load()
+      order = state.error ? [...new Set([...order,...latest])] : latest
+      const next = [id,...order.filter(value=>value!==id)]
+      if (state.error || latest[0]!==id) getStorage().setItem(key,JSON.stringify(next))
+      publish(next,false)
+    } catch { publish([id,...order.filter(value=>value!==id)],true) }
+  }
+  refresh()
+  return {snapshot:()=>state,refresh,visit,subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener)}}
+}
+
+export function observeVisits(mounted,history) {
+  const record = () => history.visit(mounted.getSnapshot())
+  const dispose = mounted.subscribe(record)
+  record()
+  return dispose
 }
 
 export function favorites(getStorage) {
@@ -214,20 +258,39 @@ const styles = `
 .dsf-left-entry .dsf-launch[data-failed=true]{color:var(--dsw-alias-state-error-primary)}
 .dsf-left-feedback{display:block;padding:0 8px;font-size:12px;line-height:1.4;color:var(--dsw-alias-label-secondary)}
 .dsf-page{box-sizing:border-box;height:100%;min-height:0;min-width:0;width:100%;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);font-size:14px}
-.dsf-page button,.dsf-toggle{appearance:none;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:8px;padding:7px 10px;line-height:1.4}
-.dsf-page button:hover:not(:disabled),.dsf-toggle:hover,.dsf-row:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.dsf-page button:where(:not(.dsf-more *)),.dsf-toggle{appearance:none;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:8px;padding:7px 10px;line-height:1.4}
+.dsf-page button:where(:not(.dsf-row *)):hover:not(:disabled),.dsf-toggle:where(:not(.dsf-row *)):hover,.dsf-row:hover,.dsf-row[data-menu-open=true]{background:var(--dsw-alias-interactive-bg-hover)}
 .dsf-page :focus-visible,.dsf-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
 .dsf-inner{box-sizing:border-box;width:100%;padding:0 10px}
 .dsf-tabs,.dsf-row{display:flex;align-items:center;gap:6px}
 .dsf-project,.dsf-tabs,.dsf-state{color:var(--dsw-alias-label-secondary);font-size:13px}
 .dsf-page input{box-sizing:border-box;width:100%;margin-top:10px;padding:7px 9px;border-radius:10px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:inherit;font:inherit}
 .dsf-page input::placeholder{color:var(--dsw-alias-label-secondary)}
-.dsf-tabs{padding:7px 0;flex-wrap:wrap}
+.dsf-tabs{padding:7px 0;flex-wrap:wrap;gap:3px;justify-content:flex-start}
+.dsf-page{container-type:inline-size;--dsf-accent:var(--dsw-alias-state-business-primary)}
+@container (max-width:390px){.dsf-page .dsf-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .dsf-tabs button[aria-pressed=true]{background:var(--dsw-alias-interactive-bg-active);color:var(--dsw-alias-label-primary);font-weight:600}
 .dsf-page .dsf-tabs button{padding-inline:8px;white-space:nowrap}
 .dsf-tabs span{margin-inline-start:5px;font-size:12px;font-variant-numeric:tabular-nums}
-.dsf-scroll{overflow:auto;min-height:0;flex:1;padding-bottom:20px}
-.dsf-row{padding:3px 6px;border-radius:10px;content-visibility:auto;contain-intrinsic-size:auto 52px}
+.dsf-scroll{overflow:auto;min-height:0;flex:1;padding-block:4px 6px}
+.dsf-scroll .dsf-inner{display:flex;flex-direction:column;gap:7px}
+.dsf-current{flex:none;box-sizing:border-box;width:100%;min-width:0;padding:6px 10px 5px}
+.dsf-current-icon{display:grid;place-items:center;flex:none;width:24px;height:32px;color:var(--dsf-accent)}
+.dsf-open .dsf-current-badge{flex:none;padding:1px 5px;border-radius:5px;line-height:15px;font-size:11px;font-weight:500;color:color-mix(in srgb,var(--dsf-accent) 75%,var(--dsw-alias-label-primary));background:color-mix(in srgb,var(--dsf-accent) 11%,transparent)}
+@container (max-width:330px){.dsf-current .dsf-current-icon{display:none}.dsf-page .dsf-title-line{gap:3px}}
+@container (max-width:275px){.dsf-current .dsf-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto}.dsf-current .dsf-open{grid-column:1/-1}.dsf-current .dsf-locate{grid-column:2}}
+.dsf-page .dsf-locate{display:grid;place-items:center;padding:0;flex:none;width:26px;height:30px;color:var(--dsw-alias-label-secondary)}
+.dsf-locate:hover{color:var(--dsw-alias-label-primary)}
+.dsf-feedback{font-size:12px;padding:5px 12px;color:var(--dsw-alias-label-secondary)}
+@media (hover:hover) and (pointer:fine){.dsf-scroll .dsf-row:not(:hover):not(:focus-within):not([data-menu-open=true]) .dsf-locate{opacity:0;pointer-events:none}}
+@container (max-width:350px){.dsf-page .dsf-row{gap:2px;padding-inline:4px}}
+.dsf-row{box-sizing:border-box;flex:none;min-width:0;padding:5px 7px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;content-visibility:auto;contain-intrinsic-size:auto 60px}
+.dsf-row[data-current=true]{background:color-mix(in srgb,var(--dsf-accent) 6%,transparent);border-color:color-mix(in srgb,var(--dsf-accent) 32%,transparent)}
+.dsf-row[data-current=true]:is(:hover,[data-menu-open=true]){background:color-mix(in srgb,var(--dsf-accent) 10%,transparent)}
+.dsf-current .dsf-row{position:relative;padding-block:3px;padding-inline-end:56px}
+.dsf-current .dsf-row::after{content:'';position:absolute;pointer-events:none;inset-inline-end:47px;top:50%;transform:translateY(-50%);width:1px;height:22px;background:color-mix(in srgb,var(--dsw-alias-label-secondary) 28%,transparent)}
+@container (max-width:275px){.dsf-current{padding-block-end:15px}.dsf-current .dsf-row::after{top:auto;bottom:6px;transform:none}}
+.dsf-page .dsf-handle:not(:hover):not(:focus-visible){opacity:.58}
 .dsf-page .dsf-open{min-width:0;flex:1;text-align:start;padding:5px 4px}
 .dsf-page .dsf-handle{display:inline-grid;place-items:center;width:24px;height:32px;flex:none;padding:0;cursor:grab;color:var(--dsw-alias-label-secondary);user-select:none;-webkit-app-region:no-drag}
 .dsf-page .dsf-handle:active{cursor:grabbing}
@@ -235,7 +298,9 @@ const styles = `
 .dsf-row[data-drop=after]{box-shadow:inset 0 -2px var(--dsw-alias-brand-primary)}
 .dsf-row[data-dragging=true]{opacity:.55}
 .dsf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.dsf-open:disabled{opacity:.65;cursor:default}
+.dsf-page .dsf-open[aria-disabled=true]{opacity:.65;cursor:default}
+.dsf-more{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:32px}
+@media (hover:hover) and (pointer:fine){.dsf-scroll .dsf-row:not(:hover):not(:focus-within):not([data-menu-open=true]) .dsf-more{opacity:0;pointer-events:none}}
 .dsf-open span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dsf-open .dsf-title-line{display:flex;align-items:center;gap:6px}
 .dsf-title-line .dsf-title-text{min-width:0}
@@ -253,8 +318,12 @@ const styles = `
 .dsf-workspaces{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:5px;max-height:96px;overflow:auto;padding:2px 0 4px}
 .dsf-page .dsf-workspace{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:4px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;color:var(--dsw-alias-label-secondary)}
 .dsf-page .dsf-workspace[aria-pressed=true]{background:var(--dsw-alias-interactive-bg-active);color:var(--dsw-alias-label-primary);font-weight:600}
-.dsf-project{margin-top:3px;font-size:12px}
+.dsf-open .dsf-project{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:12px}
+.dsf-project svg{flex:none}
+.dsf-project span{min-width:0}
 .dsf-page .dsf-toggle,.dsf-toggle{display:inline-grid;place-items:center;width:32px;height:32px;flex:none;padding:0;color:var(--dsw-alias-label-secondary);-webkit-app-region:no-drag}
+.dsf-current .dsf-row :is(.dsf-locate,.dsf-more,.dsf-toggle){width:26px;height:28px;box-sizing:border-box}
+.dsf-current .dsf-row .dsf-more{margin-inline:-2px}
 .dsf-page .dsf-toggle[aria-pressed=true],.dsf-toggle[aria-pressed=true]{color:var(--dsw-alias-state-warn-primary)}
 .dsf-error{font-size:12px;color:var(--dsw-alias-state-error-primary)}
 .dsf-state{text-align:center;padding:18px 6px}
@@ -262,9 +331,113 @@ const styles = `
 function Star({size=17,active=false}) {
   return h('svg',{width:size,height:size,viewBox:'0 0 24 24',stroke:'currentColor',strokeWidth:1.7,strokeLinejoin:'round',fill:active?'currentColor':'none','aria-hidden':true},h('path',{d:'M12 2.3 15 8.6 22 9.5 16.9 14.4 18.2 21.3 12 18 5.8 21.3 7.1 14.4 2 9.5 9 8.6Z'}))
 }
+export function locationGroups(row, workspaces) {
+  const id = row.workspaceIds[0] ?? ''
+  const path = workspaces.find(w=>w.workspaceId===id)?.path
+  if (!path) return [id]
+  const normalize = value => (/^[A-Za-z]:[\\/]/.test(value) || value.startsWith('\\\\') ? value.replaceAll('\\','/') : value).replace(/\/+$/, '')
+  const child = normalize(path)
+  return [id,...workspaces.filter(w=>w.workspaceId!==id && w.path && child.startsWith(normalize(w.path)+'/'))
+    .sort((a,b)=>b.path.length-a.path.length).map(w=>w.workspaceId)]
+}
+
+export function currentItem(rows,id) {
+  return rows.find(row=>row.id===id && !row.blank && !row.archived)
+}
+
+// Use only the two disclosure controls. Never invoke a session row or match by title.
+export function locateStep(row,groups,lookup) {
+  const match=lookup('session',row.id)
+  if (match) return {target:match}
+  for (const key of groups) {
+    const group=lookup('workspace',key)
+    if (!group) continue
+    if (group.getAttribute('aria-expanded')==='false') return {expand:group}
+    if (key!==groups[0]) break
+    const more=lookup('overflow',key)
+    if (more?.getAttribute('aria-expanded')==='false') return {expand:more}
+    break
+  }
+  return {}
+}
+
+const leftRows = '[data-sidebar-scrollport] [data-sidebar-list-area]'
+const leftRowSelector = (type,id) => `${type==='overflow'?'button':'[role=treeitem]'}[data-row-key="${CSS.escape(type+':'+id)}"]`
+const frame = () => new Promise(resolve=>requestAnimationFrame(resolve))
+export async function locateSession(row,groups,layout,expandList,valid) {
+  if (row.archived) return 'locateArchived'
+  const scrollport = () => document.querySelector('[data-sidebar-scrollport]')
+  if (document.querySelector('[data-sidebar-collapsed=true]')) layout.toggleSidebar()
+  const attempted=new Set()
+  let idle=0, lastCount=-1, lastTarget=null
+  for (let n=0;n<120 && valid();n++) {
+    const root=scrollport()
+    if (!root || root.closest('[inert],[data-sidebar-collapsed=true]')) {await frame();continue}
+    if (root?.querySelector('[data-sidebar-workspace-header] input[tabindex="0"]')) return 'locateSearch'
+    const list=root?.querySelector('[data-sidebar-list-area]')
+    if (!list || !list.getClientRects().length) {
+      if (list) expandList()
+      await frame(); continue
+    }
+    const lookup=(type,id)=>list.querySelector(leftRowSelector(type,id))
+    const {target,expand}=locateStep(row,groups,lookup)
+    if (target) {
+      if (lastTarget!==target) {
+        target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
+        lastTarget=target
+      } else {
+        const rect=target.getBoundingClientRect(), clip=root.getBoundingClientRect(), inner=list.getBoundingClientRect()
+        if (rect.width>0 && rect.height>0 && rect.left>=Math.max(0,clip.left)-1 && rect.right<=Math.min(window.innerWidth,clip.right)+1 && rect.top>=Math.max(clip.top,inner.top)-1 && rect.bottom<=Math.min(clip.bottom,inner.bottom)+1) return 'located'
+        lastTarget=null
+      }
+    } else if (expand) {
+      const key=expand.getAttribute('data-row-key')
+      const count=list.querySelectorAll('[data-row-key^="session:"]').length
+      if (!attempted.has(key) || (key.startsWith('overflow:') && count>lastCount)) {
+        attempted.add(key); lastCount=count; idle=0; expand.click()
+      } else if (++idle>12) break
+    } else if (++idle>12) break
+    await frame()
+  }
+  return 'locateHidden'
+}
+
+export function workspaceListPreference(storage) {
+  const key = ns + ':workspace-list-collapsed:v1'
+  function read() {
+    try { return storage().getItem(key)==='1' } catch { return false }
+  }
+  function save(collapsed) {
+    try { storage().setItem(key,collapsed?'1':'0'); return true } catch { return false }
+  }
+  return {key,read,save}
+}
+
+// Native sidebar owns all list state. Only style the known wide, non-search layout.
+const nativeHeader = '[data-sidebar-scrollport] [data-sidebar-workspace-header]:has(> span:first-child):has(input[tabindex="-1"]):has(+ [data-sidebar-list-area])'
+const listStyles = `
+.dsf-list-switch{display:none}
+@supports (anchor-name:--dsf-ws-title) and (width:anchor-size(width,0px)) and (position-visibility:anchors-visible){
+  ${nativeHeader} > span:first-child{anchor-name:--dsf-ws-title;padding-inline-start:17px}
+  .dsf-list-switch{display:flex;position:fixed;position-anchor:--dsf-ws-title;position-visibility:anchors-visible;left:anchor(left,-1000px);top:anchor(center,-1000px);transform:translateY(-50%);z-index:2;width:anchor-size(width,0px);height:28px;box-sizing:border-box;overflow:hidden;align-items:center;justify-content:flex-start;border:0;padding:0;cursor:pointer;background:transparent;color:var(--dsw-alias-label-secondary);border-radius:5px;-webkit-app-region:no-drag}
+  .dsf-list-switch svg{flex:none;pointer-events:none}
+  .dsf-list-switch[aria-expanded=true] svg{transform:rotate(90deg)}
+  .dsf-list-switch:hover{color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-interactive-bg-hover) 65%,transparent)}
+  .dsf-list-switch:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
+  .dsf-list-switch[data-save-error=true]{color:var(--dsw-alias-state-error-primary)}
+  body:has(.dsf-list-switch[data-ready=true][aria-expanded=false]) ${nativeHeader} + [data-sidebar-list-area]{display:none}
+}
+`
+
 function apply(ctx) {
   for (const [lang,dict] of Object.entries({zh,en})) ctx.effect(() => ctx.locale.register(ns,lang,dict))
   const store = favorites(() => window.localStorage)
+  const history = recentVisits(() => window.localStorage)
+  ctx.effect(() => observeVisits(ctx.sidebarRight.mounted,history))
+  ctx.effect(() => {
+    window.addEventListener('storage',history.refresh)
+    return () => window.removeEventListener('storage',history.refresh)
+  })
   ctx.effect(() => {
     window.addEventListener('storage',store.refresh)
     return () => window.removeEventListener('storage',store.refresh)
@@ -319,12 +492,18 @@ function apply(ctx) {
     const label = t(marker)
     return h('span',{className:'dsf-status','data-status':marker,title:label},h('span',{className:'dsf-sr'},label))
   }
-  function FavoritesPane({useSessions,useWorkspaces,useSessionStatus,t}) {
+  const subscribeMenu = fn => ctx.contextMenus.opener.subscribe(fn)
+  const readMenu = () => ctx.contextMenus.opener.getSnapshot()
+  function FavoritesPane({useSessions,useWorkspaces,useSessionStatus,useContextMenu,renderFactorySlot,t}) {
+    const {getTriggerProps} = useContextMenu()
+    const paneId = React.useId()
+    const activeOpener = React.useSyncExternalStore(subscribeMenu,readMenu)
     const ids = useSessions(s => s.ids), byId = useSessions(s => s.byId)
     const items = useWorkspaces(s => s.items), archived = useWorkspaces(s => s.archivedSessionIds)
     const waiting = useSessions(s => s.phase === 'pending')
     const pending = useWorkspaces(s => s.phase === 'pending'), problem = useWorkspaces(s => s.state === 'error')
     const state = useStars()
+    const visits = React.useSyncExternalStore(history.subscribe,history.snapshot)
     const [view,setView] = React.useState('saved'), [query,setQuery] = React.useState(''), [failed,setFailed] = React.useState(false)
     const rows = React.useMemo(() => collect(ids,byId,items,archived,t),[ids,byId,items,archived,t,t('unknown')])
     const [workspace,setWorkspace] = React.useState(null)
@@ -346,7 +525,8 @@ function apply(ctx) {
       })
     },[items,t,t('other')])
     React.useEffect(() => { if (workspace!==selectedWorkspace && !waiting && !pending && !problem) setWorkspace(null) },[workspace,selectedWorkspace,waiting,pending,problem])
-    const shown = view==='saved' ? orderedFavorites(saved,state.order) : view==='archived' ? archivedRows : matches
+    const recent = orderedFavorites(matches,visits.order)
+    const shown = view==='saved' ? orderedFavorites(saved,state.order) : view==='archived' ? archivedRows : view==='recent' ? recent : matches
     const loading = waiting || (pending && !problem)
     const canSort = !loading && view==='saved' && selectedWorkspace===null && !query.trim() && shown.length > 1
     const drag = React.useRef(null)
@@ -417,10 +597,57 @@ function apply(ctx) {
       const el=handles.current.get(id)
       if (el) el.focus()
     },[notice])
+    const currentId=React.useSyncExternalStore(current.subscribe,selectedSession)
+    const pinned=currentItem(rows,currentId)
+    const [located,setLocated]=React.useState(null)
+    const [feedback,setFeedback]=React.useState(null)
+    const request=React.useRef(0)
+    const timer=React.useRef(null)
+    React.useEffect(()=>{
+      setLocated(null);setFeedback(null)
+      return ()=>{request.current++;clearTimeout(timer.current)}
+    },[currentId])
+    async function locate(row) {
+      const token=++request.current
+      const valid=()=>token===request.current && selectedSession()===currentId && selectedPanel()===null
+      clearTimeout(timer.current);setLocated(null);setFeedback(null)
+      let result='locateHidden'
+      try { result=await locateSession(row,locationGroups(row,items),ctx.layout,()=>expandNativeList(),valid) } catch { /* unsupported host layout */ }
+      if (!valid()) return
+      if (result==='located') setLocated(row.id); else setFeedback(result)
+      timer.current=setTimeout(()=>{setLocated(null);setFeedback(null)},result==='located'?1600:3500)
+    }
+    function renderRow(r,index,isFooter=false) {
+      const selected=r.id===currentId
+      const target=sessionMenuTarget(r)
+      const opener=`${paneId}:${isFooter?'current':'list'}:${r.id}`
+      const label=t('locate')+' · '+r.title
+      const dragProps=isFooter?{}:{'data-dragging':moving===r.id,'data-drop':drop?.id===r.id?(drop.after?'after':'before'):undefined,...dropProps(r.id)}
+      return h('div',{className:'dsf-row',key:r.id,'data-current':selected,'data-menu-open':activeOpener===opener,...dragProps,...getTriggerProps(target,{tabIndex:-1},opener)},
+        isFooter ? h('span',{className:'dsf-current-icon','aria-hidden':true},
+          h('svg',{width:17,height:17,viewBox:'0 0 20 20',fill:'none',stroke:'currentColor',strokeWidth:1.5,strokeLinejoin:'round',strokeLinecap:'round'},
+            h('path',{d:'M4 3h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8l-5 3v-3.3A2 2 0 0 1 2 13V5a2 2 0 0 1 2-2Z'}),
+            h('path',{d:'M6 7h8M6 11h5'}))) : handle(r,index),
+        h('button',{type:'button',className:'dsf-open','aria-disabled':r.archived,'aria-current':selected?'true':undefined,
+          title:r.title+' · '+r.project+(r.worktree?' · '+t('worktreeLabel')+r.worktree:''),
+          onClick:()=>{if (!r.archived) setFailed(!open(r.id))}},
+          h('span',{className:'dsf-title-line'},
+            h('span',{className:'dsf-title-text'},r.title),
+            selected && h('span',{className:'dsf-current-badge','aria-hidden':true},t('currentBadge')),
+            h(SessionStatusMark,{id:r.id,archived:r.archived,useSessionStatus,t})),
+          h('span',{className:'dsf-project'},
+            h('svg',{width:13,height:13,viewBox:'0 0 20 20',fill:'none',stroke:'currentColor',strokeWidth:1.5,strokeLinejoin:'round','aria-hidden':true},
+              h('path',{d:'M2 5a1.5 1.5 0 0 1 1.5-1.5H8L10.5 6h6A1.5 1.5 0 0 1 18 7.5v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 2 14.5Z'})),
+            h('span',null,r.project,r.worktree?' · '+t('worktreeLabel')+r.worktree:'',r.archived && view!=='archived'?' · '+t('archived'):''))),
+        h('button',{type:'button',className:'dsf-locate',title:label,'aria-label':label,onClick:e=>{e.stopPropagation();locate(r)}},
+          h('svg',{viewBox:'0 0 20 20',width:16,height:16,fill:'none',stroke:'currentColor',strokeWidth:1.5,strokeLinecap:'round','aria-hidden':true},h('circle',{cx:10,cy:10,r:6}),h('circle',{cx:10,cy:10,r:2}),h('path',{d:'M10 1v3m0 12v3M1 10h3m12 0h3'}))),
+        target && h('span',{className:'dsf-more'},renderFactorySlot('contextMenu.button',{target,opener,size:'row',label:t('more')+' · '+r.title})),
+        toggle(r.id,state.ids.has(r.id),t,r.title))
+    }
     return h('section',{className:'dsf-page','aria-label':t('title')},h('style',null,styles),
       h('div',{className:'dsf-inner'},
         h('input',{type:'search','aria-label':t('search'),placeholder:t('search'),value:query,onChange:e=>setQuery(e.target.value)}),
-        h('div',{className:'dsf-tabs'},chip('saved',saved.length),chip('all',matches.length),chip('archived',archivedRows.length)),
+        h('div',{className:'dsf-tabs'},chip('saved',saved.length),chip('recent',recent.length),chip('all',matches.length),chip('archived',archivedRows.length)),
         h('div',{className:'dsf-workspace-band'},
           h('button',{type:'button',className:'dsf-disclosure','aria-expanded':workspacesExpanded,'aria-controls':workspacesGroupId,onClick:disclosure.toggle},
             h('svg',{width:12,height:12,viewBox:'0 0 12 12',fill:'none',stroke:'currentColor',strokeWidth:1.4,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:'m4.5 2.8 3 3.2-3 3.2'})),
@@ -428,13 +655,15 @@ function apply(ctx) {
             !workspacesExpanded && h('span',{className:'dsf-workspace-summary',title:selectedLabel},selectedLabel)),
           h('div',{id:workspacesGroupId,hidden:!workspacesExpanded},
             h('div',{className:'dsf-workspaces',role:'group','aria-label':t('workspaceFilter')},workspaceChip(null,t('allWorkspaces')),workspaces.map(w=>workspaceChip(w.id,w.label,w.title)),workspaceChip('',t('other'))))),
+        view==='recent' && visits.error && h('div',{role:'status',className:'dsf-error'},t('recentError')),
         (state.error || failed || problem) && h('div',{role:'alert',className:'dsf-error'},t(state.error?'error':failed?'failed':'projects'))),
       h('div',{className:'dsf-scroll',ref:scroll},h('div',{className:'dsf-inner'},
-        loading || !shown.length ? h('div',{className:'dsf-state',role:'status'},t(loading?'loading':(query.trim() || selectedWorkspace!==null)?'miss':view==='saved'?'none':view==='archived'?'emptyArchived':'empty')) :
-        shown.map((r,index)=>h('div',{className:'dsf-row',key:r.id,'data-dragging':moving===r.id,'data-drop':drop?.id===r.id ? (drop.after?'after':'before') : undefined,...dropProps(r.id)},
-          handle(r,index),
-          h('button',{type:'button',className:'dsf-open',disabled:r.archived,title:r.title+' · '+r.project+(r.worktree?' · '+t('worktreeLabel')+r.worktree:''),onClick:()=>setFailed(!open(r.id))},h('span',{className:'dsf-title-line'},h('span',{className:'dsf-title-text'},r.title),h(SessionStatusMark,{id:r.id,archived:r.archived,useSessionStatus,t})),h('span',{className:'dsf-project'},r.project,r.worktree?' · '+t('worktreeLabel')+r.worktree:'',r.archived && view!=='archived'?' · '+t('archived'):'')),
-          toggle(r.id,state.ids.has(r.id),t,r.title))))),
+        loading || !shown.length ? h('div',{className:'dsf-state',role:'status'},t(loading?'loading':(query.trim() || selectedWorkspace!==null)?'miss':view==='saved'?'none':view==='archived'?'emptyArchived':view==='recent'?'emptyRecent':'empty')) :
+        shown.map((r,index)=>renderRow(r,index)))),
+      located && h('style',null,`${leftRows} ${leftRowSelector('session',located)}{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px;background:var(--dsw-alias-interactive-bg-active)}`),
+      feedback && h('div',{className:'dsf-feedback',role:'status'},t(feedback)),
+      pinned && h('div',{className:'dsf-current',role:'group','aria-label':t('currentLabel')},
+        renderRow(pinned,-1,true)),
       h('div',{className:'dsf-sr',role:'status'},notice && t('reordered')+' · '+notice.title+' · '+notice.position+'/'+notice.total))
   }
   const t = ctx.locale.bind(ns)
@@ -442,6 +671,43 @@ function apply(ctx) {
     id:panel,kind,title:()=>t('title'),
     guide:[{id:kind,icon:Star,order:30,title:()=>t('title'),description:()=>t('guide')}],
   }))
+  let expandNativeList = () => {}
+  const preference = workspaceListPreference(()=>window.localStorage)
+  function WorkspaceListSwitch({wide,t}) {
+    const [collapsed,setCollapsed] = React.useState(preference.read)
+    const [ready,setReady] = React.useState(false)
+    const [saveError,setSaveError] = React.useState(false)
+    const button = React.useRef(null)
+    React.useLayoutEffect(()=>{
+      expandNativeList = () => { if (collapsed) {setCollapsed(false);setSaveError(!preference.save(false))} }
+      return ()=>{expandNativeList=()=>{}}
+    },[collapsed])
+    React.useLayoutEffect(()=>{
+      const element = button.current
+      if (!element || typeof ResizeObserver==='undefined') return
+      const measure = () => setReady(element.getBoundingClientRect().width > 12)
+      const observer = new ResizeObserver(measure)
+      observer.observe(element)
+      measure()
+      return () => observer.disconnect()
+    },[wide])
+    React.useEffect(()=>{
+      const refresh = event => {
+        if (event.key===null || event.key===preference.key) {setCollapsed(preference.read()); setSaveError(false)}
+      }
+      window.addEventListener('storage',refresh)
+      return ()=>window.removeEventListener('storage',refresh)
+    },[])
+    if (!wide || typeof ResizeObserver==='undefined') return null
+    const label=t(collapsed?'unfoldList':'foldList')
+    return h(React.Fragment,null,h('style',null,listStyles),
+      h('button',{type:'button',className:'dsf-list-switch',ref:button,tabIndex:ready?0:-1,
+        'data-ready':ready,'aria-hidden':!ready,'data-save-error':saveError,'aria-expanded':!collapsed,'aria-label':label,
+        title:saveError?t('foldError'):label,onClick:()=>{setCollapsed(!collapsed);setSaveError(!preference.save(!collapsed))}},
+        h('svg',{'aria-hidden':true,width:13,height:13,viewBox:'0 0 12 12',fill:'none',stroke:'currentColor',strokeWidth:1.5,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M4.5 2.8 7.5 6 4.5 9.2'}))))
+  }
+  const footer='sidebar.footer.action'
+  ctx.slots.inject(footer,()=>ctx.slots.register({name:footer,id:panel+':workspace-fold',locale:ns},WorkspaceListSwitch))
   const seat = 'sidebar.right.pane.tab'
   ctx.slots.inject(seat,()=>ctx.slots.register({name:seat,key:panel,locale:ns},FavoritesPane))
   const entry = 'sidebar.session.action'
