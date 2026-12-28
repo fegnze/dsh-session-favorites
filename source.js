@@ -1,7 +1,7 @@
 const ns = 'dsh-session-favorites'
 export const kind = ns
-const zh = {title:'会话收藏夹', currentLabel:'当前会话', currentBadge:'当前', locate:'在左侧工作区定位', locateHidden:'左栏未显示此会话，请检查视图筛选或展开对应项目', locateArchived:'此会话已归档，未自动恢复', locateSearch:'请先退出左侧栏搜索再定位', more:'会话操作', openPanel:'打开会话收藏夹', unavailablePanel:'请先打开一个会话', failedPanel:'无法打开会话收藏夹', all:'全部会话', saved:'已收藏', recent:'最近会话', emptyRecent:'暂无最近访问的会话', recentError:'最近访问记录暂时无法保存', search:'搜索会话标题或项目名', guide:'收藏和查找会话', add:'收藏', remove:'取消收藏', empty:'暂无会话', emptyArchived:'暂无已归档会话', none:'暂无收藏。可在「全部会话」或「已归档」中点击星标。', miss:'没有匹配的会话', unknown:'未命名会话', blank:'新会话', other:'未分组', archived:'已归档', loading:'正在加载会话…', error:'无法访问本机收藏，请检查本地存储', failed:'无法打开会话', projects:'项目列表加载失败', reorder:'调整顺序（拖动或按 ↑ / ↓）', reordered:'顺序已保存', foldList:'收起工作区列表', unfoldList:'展开工作区列表', foldError:'无法保存工作区折叠状态', workspaceTitle:'工作区', workspaceFilter:'按工作区筛选', allWorkspaces:'所有工作区', running:'运行中', unreadResult:'有未查看结果', worktreeLabel:'工作树：'}
-const en = {title:'Session favorites', currentLabel:'Current session', currentBadge:'Current', locate:'Locate in left sidebar', locateHidden:'Not visible. Check the sidebar filters or expand the project.', locateArchived:'This session is archived and has not been restored.', locateSearch:'Close sidebar search before locating a session.', more:'Session actions', openPanel:'Open session favorites', unavailablePanel:'Open a session first', failedPanel:'Could not open session favorites', all:'All sessions', saved:'Favorites', recent:'Recent sessions', emptyRecent:'No recent sessions yet', recentError:'Recent visits could not be saved', search:'Search by session title or project', guide:'Star and find sessions', add:'Add to favorites', remove:'Remove from favorites', empty:'No sessions yet', emptyArchived:'No archived sessions yet', none:'Select a star in All sessions or Archived to save a session.', miss:'No matching sessions', unknown:'Untitled session', blank:'New session', other:'Ungrouped', archived:'Archived', loading:'Loading sessions…', error:'Cannot access favorites. Check local storage.', failed:'Could not open session', projects:'Could not load projects', reorder:'Reorder (drag or press Up / Down)', reordered:'Order saved', foldList:'Collapse workspace list', unfoldList:'Expand workspace list', foldError:'Cannot save workspace visibility', workspaceTitle:'Workspaces', workspaceFilter:'Filter by workspace', allWorkspaces:'All workspaces', running:'Running', unreadResult:'Unread result', worktreeLabel:'Worktree: '}
+const zh = {title:'会话收藏夹', autoOpen:'新建会话时自动打开', currentLabel:'当前会话', currentBadge:'当前', locate:'在左侧工作区定位', locateHidden:'左栏未显示此会话，请检查视图筛选或展开对应项目', locateArchived:'此会话已归档，未自动恢复', locateSearch:'请先退出左侧栏搜索再定位', more:'会话操作', openPanel:'打开会话收藏夹', unavailablePanel:'请先打开一个会话', failedPanel:'无法打开会话收藏夹', all:'全部会话', saved:'已收藏', recent:'最近会话', emptyRecent:'暂无最近访问的会话', recentError:'最近访问记录暂时无法保存', search:'搜索会话标题或项目名', guide:'收藏和查找会话', add:'收藏', remove:'取消收藏', empty:'暂无会话', emptyArchived:'暂无已归档会话', none:'暂无收藏。可在「全部会话」或「已归档」中点击星标。', miss:'没有匹配的会话', unknown:'未命名会话', blank:'新会话', other:'未分组', archived:'已归档', loading:'正在加载会话…', error:'无法访问本机收藏，请检查本地存储', failed:'无法打开会话', projects:'项目列表加载失败', reorder:'调整顺序（拖动或按 ↑ / ↓）', reordered:'顺序已保存', foldList:'收起工作区列表', unfoldList:'展开工作区列表', foldError:'无法保存工作区折叠状态', workspaceTitle:'工作区', workspaceFilter:'按工作区筛选', allWorkspaces:'所有工作区', running:'运行中', unreadResult:'有未查看结果', worktreeLabel:'工作树：'}
+const en = {title:'Session favorites', autoOpen:'Open in new sessions', currentLabel:'Current session', currentBadge:'Current', locate:'Locate in left sidebar', locateHidden:'Not visible. Check the sidebar filters or expand the project.', locateArchived:'This session is archived and has not been restored.', locateSearch:'Close sidebar search before locating a session.', more:'Session actions', openPanel:'Open session favorites', unavailablePanel:'Open a session first', failedPanel:'Could not open session favorites', all:'All sessions', saved:'Favorites', recent:'Recent sessions', emptyRecent:'No recent sessions yet', recentError:'Recent visits could not be saved', search:'Search by session title or project', guide:'Star and find sessions', add:'Add to favorites', remove:'Remove from favorites', empty:'No sessions yet', emptyArchived:'No archived sessions yet', none:'Select a star in All sessions or Archived to save a session.', miss:'No matching sessions', unknown:'Untitled session', blank:'New session', other:'Ungrouped', archived:'Archived', loading:'Loading sessions…', error:'Cannot access favorites. Check local storage.', failed:'Could not open session', projects:'Could not load projects', reorder:'Reorder (drag or press Up / Down)', reordered:'Order saved', foldList:'Collapse workspace list', unfoldList:'Expand workspace list', foldError:'Cannot save workspace visibility', workspaceTitle:'Workspaces', workspaceFilter:'Filter by workspace', allWorkspaces:'All workspaces', running:'Running', unreadResult:'Unread result', worktreeLabel:'Worktree: '}
 
 export function primary(s) {
   return s && s.origin !== 'side' && s.origin !== 'subagent'
@@ -243,6 +243,12 @@ export function sessionNavigator(workspace, sidebar, defer = queueMicrotask, aft
 
 const styles = `
 .dsf-nav-stack{display:flex;flex:1 1 0;min-width:0;max-width:100%;flex-direction:column;gap:4px}
+.dsf-search-bar{display:flex;align-items:center;gap:6px;padding-top:10px}
+.dsf-search-bar input[type=search]{margin:0;min-width:0;flex:1}
+.dsf-options{position:relative}
+.dsf-options summary{display:grid;place-items:center;cursor:pointer;width:28px;height:28px;border-radius:7px;list-style:none}
+.dsf-options summary:hover,.dsf-options[open] summary{background:var(--dsw-alias-interactive-bg-hover)}
+.dsf-page .dsf-options button{position:absolute;right:0;top:100%;z-index:5;width:max-content;max-width:calc(100vw - 40px);padding:9px 12px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:9px;cursor:pointer}
 .dsf-new-session-line{display:flex;align-items:center;gap:6px;min-width:0}
 .dsf-nav-stack[data-wide=true]{gap:2px;margin-block-end:-6px}
 .dsf-nav-stack[data-wide=false]{flex:none;width:36px;align-items:flex-start}
@@ -429,7 +435,104 @@ const listStyles = `
 }
 `
 
+export function blankPreference(host, kind) {
+  const key = kind + ":auto-open-blank:v1";
+  const listeners = new Set();
+  let enabled = true;
+  function refresh() {
+    try { enabled = host.localStorage.getItem(key) !== "0"; } catch {}
+    for (const fn of listeners) fn();
+  }
+  refresh();
+  return {
+    read: () => enabled,
+    toggle() {
+      enabled = !enabled;
+      try { host.localStorage.setItem(key, enabled ? "1" : "0"); } catch {}
+      for (const fn of listeners) fn();
+    },
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    listen() {
+      const changed = event => { if (event.key === key || event.key === null) refresh(); };
+      host.addEventListener("storage", changed);
+      return () => host.removeEventListener("storage", changed);
+    },
+  };
+}
+
+// Both standalone bundles participate in window events. Dispatch Favorites before Notes.
+export function watchBlank(ctx, host, kind, pref, first) {
+  const { mounted, openTabs } = ctx.sidebarRight;
+  const current = ctx.uiSession.adapter.current;
+  const list = ctx.sessions.list;
+  const event = "fegnze:blank-sidebar:v1:";
+  const channel = event + (first ? "favorites" : "notes");
+  let frame, pending, last, attempts;
+  function target() {
+    const id = mounted.getSnapshot();
+    if (!id || current.getSnapshot().key !== id || ctx.layout.panelInfo.getSnapshot().activePanelId != null) return;
+    const state = list.getSnapshot(), row = state.byId[id];
+    if (state.phase === "ready" && row?.blank && !row.running && !row.parentId && row.origin !== "subagent") return id;
+  }
+  function cancel() {
+    if (frame != null) host.cancelAnimationFrame(frame);
+    frame = pending = undefined;
+  }
+  function finish() {
+    if (!pending) return;
+    try { host.localStorage.setItem(kind + ":blank-seen:" + pending, "1"); } catch {}
+    cancel();
+  }
+  function reveal() {
+    if (!pending || target() !== pending) return;
+    const tabs = openTabs.getSnapshot().filter(tab => tab.sessionId === pending);
+    if (!pref.read()) return finish();
+    try {
+      // A late Favorites registration must not displace Notes.
+      const behind = first && tabs.some(tab => tab.kind === "dsh-side-notes") && ctx.sidebarRight.isExpanded();
+      const existing = tabs.find(tab => tab.kind === kind);
+      if (!existing || !behind) {
+        const options = existing ? { replaceTab: existing.tabId } : behind ? { openMode: "background-lazy" } : undefined;
+        ctx.sidebarRight.openTab(kind, options);
+      }
+      finish();
+    } catch (error) {
+      // The selected session can precede adoption of its sidebar store.
+      if (++attempts >= 60) { cancel(); console.warn(kind, error); }
+    }
+  }
+  function run() {
+    frame = undefined;
+    host.dispatchEvent(new Event(event + "favorites"));
+    host.dispatchEvent(new Event(event + "notes"));
+    if (pending) frame = host.requestAnimationFrame(run);
+  }
+  function sync() {
+    const id = target();
+    if (id === last) return;
+    last = id;
+    cancel();
+    if (!id) return;
+    try { if (host.localStorage.getItem(kind + ":blank-seen:" + id)) return; } catch {}
+    pending = id; attempts = 0;
+    if (!pref.read()) return finish();
+    frame = host.requestAnimationFrame(run);
+  }
+  host.addEventListener(channel, reveal);
+  host.addEventListener("pointerdown", finish, { capture: true });
+  const off = [mounted, current, list, ctx.layout.panelInfo].map(store => store.subscribe(sync));
+  sync();
+  return () => {
+    cancel();
+    for (const dispose of off) dispose();
+    host.removeEventListener(channel, reveal);
+    host.removeEventListener("pointerdown", finish, { capture: true });
+  };
+}
+
 function apply(ctx) {
+  const blankPref = blankPreference(window, kind)
+  ctx.effect(() => blankPref.listen())
   for (const [lang,dict] of Object.entries({zh,en})) ctx.effect(() => ctx.locale.register(ns,lang,dict))
   const store = favorites(() => window.localStorage)
   const history = recentVisits(() => window.localStorage)
@@ -495,6 +598,7 @@ function apply(ctx) {
   const subscribeMenu = fn => ctx.contextMenus.opener.subscribe(fn)
   const readMenu = () => ctx.contextMenus.opener.getSnapshot()
   function FavoritesPane({useSessions,useWorkspaces,useSessionStatus,useContextMenu,renderFactorySlot,t}) {
+    const autoOpen = React.useSyncExternalStore(blankPref.subscribe,blankPref.read)
     const {getTriggerProps} = useContextMenu()
     const paneId = React.useId()
     const activeOpener = React.useSyncExternalStore(subscribeMenu,readMenu)
@@ -646,7 +750,12 @@ function apply(ctx) {
     }
     return h('section',{className:'dsf-page','aria-label':t('title')},h('style',null,styles),
       h('div',{className:'dsf-inner'},
-        h('input',{type:'search','aria-label':t('search'),placeholder:t('search'),value:query,onChange:e=>setQuery(e.target.value)}),
+        h('div',{className:'dsf-search-bar'},
+          h('input',{type:'search','aria-label':t('search'),placeholder:t('search'),value:query,onChange:e=>setQuery(e.target.value)}),
+          h('details',{className:'dsf-options',onBlur:e=>{if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open=false},
+            onKeyDown:e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary').focus()}}},
+            h('summary',{'aria-label':t('more'),title:t('more')},'⋯'),
+            h('button',{type:'button','aria-pressed':autoOpen,onClick:()=>blankPref.toggle()},autoOpen?'✓ ':'○ ',t('autoOpen')))),
         h('div',{className:'dsf-tabs'},chip('saved',saved.length),chip('recent',recent.length),chip('all',matches.length),chip('archived',archivedRows.length)),
         h('div',{className:'dsf-workspace-band'},
           h('button',{type:'button',className:'dsf-disclosure','aria-expanded':workspacesExpanded,'aria-controls':workspacesGroupId,onClick:disclosure.toggle},
@@ -671,6 +780,7 @@ function apply(ctx) {
     id:panel,kind,title:()=>t('title'),
     guide:[{id:kind,icon:Star,order:30,title:()=>t('title'),description:()=>t('guide')}],
   }))
+  ctx.effect(() => watchBlank(ctx, window, kind, blankPref, true))
   let expandNativeList = () => {}
   const preference = workspaceListPreference(()=>window.localStorage)
   function WorkspaceListSwitch({wide,t}) {

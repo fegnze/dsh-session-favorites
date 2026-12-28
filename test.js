@@ -1,7 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync, statSync} from 'node:fs'
-import {locationGroups,locateStep,currentItem,workspaceListPreference,recentVisits,observeVisits,collect,filterRows,worktreeName,toggleWorkspace,sessionMenuTarget,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
+import {blankPreference,watchBlank,locationGroups,locateStep,currentItem,workspaceListPreference,recentVisits,observeVisits,collect,filterRows,worktreeName,toggleWorkspace,sessionMenuTarget,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
+
+test('blank favorites: persist opt-out and respect an already active notes tab',()=>{
+  const data=new Map(), host=new EventTarget()
+  host.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}
+  const pref=blankPreference(host,kind)
+  pref.toggle(); assert.equal(blankPreference(host,kind).read(),false); pref.toggle()
+  const store=value=>({getSnapshot:()=>value,subscribe:()=>()=>{}})
+  const calls=[]
+  host.requestAnimationFrame=fn=>{host.run=fn;return 1}; host.cancelAnimationFrame=()=>{}
+  const stop=watchBlank({sessions:{list:store({phase:"ready",byId:{a:{blank:true}}})},uiSession:{adapter:{current:store({key:"a"})}},
+    layout:{panelInfo:store({activePanelId:null})},sidebarRight:{mounted:store("a"),isExpanded:()=>true,
+    openTabs:store([{kind:"dsh-side-notes",sessionId:"a"}]),openTab:(...args)=>calls.push(args)}},host,kind,pref,true)
+  host.run();stop();assert.deepEqual(calls,[[kind,{openMode:"background-lazy"}]])
+})
 
 const data = {a:{title:'Review',updatedAt:1},b:{title:'Review',updatedAt:4},c:{title:'其他',updatedAt:2},d:{origin:'subagent'},e:{blank:true,updatedAt:3}}
 const items = [{workspaceId:'design',title:'设计组',sessionIds:['a','d']},{workspaceId:'alpha',path:'/work/Alpha',sessionIds:['b']}]
