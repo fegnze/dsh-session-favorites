@@ -1,7 +1,28 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync, statSync} from 'node:fs'
-import {blankPreference,watchBlank,locationGroups,locateStep,currentItem,workspaceListPreference,recentVisits,observeVisits,collect,filterRows,worktreeName,toggleWorkspace,sessionMenuTarget,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
+import {headerShortcut,blankPreference,watchBlank,locationGroups,locateStep,currentItem,workspaceListPreference,recentVisits,observeVisits,collect,filterRows,worktreeName,toggleWorkspace,sessionMenuTarget,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
+
+test('header shortcut reveals, switches, collapses and ignores other sessions', async () => {
+  let mounted = 'a', expanded = false, active, updates = 0;
+  const calls = [], rows = [{ sessionId: 'b', kind: 'tool', tabId: 'foreign' }];
+  const sidebar = { mounted: {getSnapshot: () => mounted}, openTabs: {getSnapshot: () => rows},
+    active: () => active, isExpanded: () => expanded, openTab: k => calls.push(k),
+    focus: (id, opts) => calls.push([id, opts.reveal]), toggleExpanded: () => { expanded = !expanded; } };
+  const control = headerShortcut(sidebar, 'tool');
+  const unsubscribe = control.subscribe(() => updates++);
+  control.toggle('a'); assert.deepEqual(calls, ['tool']);
+  rows.push({sessionId:'a', kind:'tool', tabId:'own'});
+  active = {id:'own', kind:'tool'}; expanded = true;
+  const off = control.observe('a', {tab:{...active, visible:true}, panel:{isFloating:false}});
+  assert.equal(control.pressed('a'), true); control.toggle('a');
+  assert.equal(expanded, false); assert.equal(control.pressed('a'), false);
+  control.toggle('a'); expanded = true; active = {id:'other', kind:'file'};
+  assert.equal(control.pressed('a'), false); control.toggle('a');
+  mounted = 'b'; control.toggle('a'); mounted = undefined; control.toggle('a');
+  assert.deepEqual(calls, ['tool',['own',true],['own',true]]);
+  off(); unsubscribe(); assert.equal(updates, 2);
+});
 
 test('blank favorites: persist opt-out and respect an already active notes tab',()=>{
   const data=new Map(), host=new EventTarget()

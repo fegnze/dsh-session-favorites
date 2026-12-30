@@ -2,11 +2,13 @@
 
 [中文](docs/zh.md)
 
-[Download the prebuilt bundle](https://github.com/fegnze/dsh-session-favorites/releases/download/v1.12.4/dsh-session-favorites-1.12.4.tgz), extract it and select the `package` directory. Supports DSH `^0.3.0-rc.5 || ^0.4.0-rc.1`.
+[Download the prebuilt bundle](https://github.com/fegnze/dsh-session-favorites/releases/download/v1.12.5/dsh-session-favorites-1.12.5.tgz), extract it and select the `package` directory. Supports DSH `^0.3.0-rc.5 || ^0.4.0-rc.1`.
 
 Build from source: From this directory, run `npm run build` and `npm test`. The build generates the ignored `client.js` file used by DSH.
 
 Use **⋯ → Open in new sessions** to opt out. By default, this tab opens once per blank session, including existing blank drafts. Closing it prevents automatic reopening for that session.
+
+Click the starred folder icon in the chat header to reveal this tab. Click the blue active icon again to collapse the sidebar without closing tabs. Blank sessions hide the header tools.
 
 Install the built local bundle in DSH Plugins only if you are not already using the existing DSH-created edition; do not enable both copies. This repository copy does not replace an existing installation. Click **Session favorites** below **New session** in the left sidebar to open the right panel. From a page such as Plugins, the shortcut returns to the existing conversation first. You can also choose **+ → Session favorites** in the right sidebar. Favorites appear first. **All sessions** shows unarchived sessions; use **Archived** to browse archived sessions. An archived favorite remains in **Favorites**. **Recent sessions** lists unarchived sessions in the order you last viewed them, most recent first, starting when this version is enabled. Only session IDs in visit order are stored on this client. All four views share the workspace chips at the top and support keyword search. Select the same workspace again to return to All workspaces. Select **Workspaces** to collapse the chips without changing the filter. Select a title to open the conversation. Right-click a session or use the ellipsis next to its star for DSH’s native session menu. Actions depend on permissions and session state. The marks next to the titles show DSH’s native running and unread-result states. The workspace subtitle includes the worktree directory name when DSH identifies an associated worktree. Use the star in a row or next to the conversation title to change Favorites.
 

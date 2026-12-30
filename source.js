@@ -174,6 +174,37 @@ export function createWorkspaceDisclosure() {
   }
 }
 
+export function headerShortcut(sidebar, kind) {
+  // openTabs tracks membership only. The tab body receives every layout transition.
+  const listeners = new Set();
+  const visible = new Map();
+  const notify = () => listeners.forEach(fn => fn());
+  function active(id) {
+    return sidebar.mounted.getSnapshot() === id && sidebar.isExpanded() && sidebar.active()?.kind === kind;
+  }
+  return {
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    observe(id, info) {
+      if (!info) return;
+      if (info.tab.visible) visible.set(info.tab.id, { id, floating: info.panel.isFloating });
+      notify();
+      return () => { if (visible.delete(info.tab.id)) notify(); };
+    },
+    pressed(id) { return active(id) && visible.get(sidebar.active()?.id)?.id === id; },
+    toggle(id) {
+      if (!id || sidebar.mounted.getSnapshot() !== id) return;
+      const tab = sidebar.active();
+      if (active(id) && !visible.get(tab.id)?.floating) {
+        sidebar.toggleExpanded();
+        return;
+      }
+      const existing = sidebar.openTabs.getSnapshot().find(row => row.sessionId === id && row.kind === kind);
+      if (existing) sidebar.focus(existing.tabId, { reveal: true });
+      else sidebar.openTab(kind);
+    },
+  };
+}
+
 export function openFavorites(sidebar) {
   const sessionId = sidebar.mounted.getSnapshot()
   if (sessionId == null) return false
@@ -242,6 +273,7 @@ export function sessionNavigator(workspace, sidebar, defer = queueMicrotask, aft
 }
 
 const styles = `
+.dsf-title-tool{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#686d76);cursor:pointer;-webkit-app-region:no-drag}.dsf-title-tool:hover{background:var(--dsw-alias-interactive-bg-hover,#8882)}.dsf-title-tool[aria-pressed=true]{color:var(--dsw-alias-state-business-primary,#3774f7)}
 .dsf-nav-stack{display:flex;flex:1 1 0;min-width:0;max-width:100%;flex-direction:column;gap:4px}
 .dsf-search-bar{display:flex;align-items:center;gap:6px;padding-top:10px}
 .dsf-search-bar input[type=search]{margin:0;min-width:0;flex:1}
@@ -531,6 +563,20 @@ export function watchBlank(ctx, host, kind, pref, first) {
 }
 
 function apply(ctx) {
+  const shortcut = headerShortcut(ctx.sidebarRight, kind);
+  function TitleTool({ sessionId, t }) {
+    const pressed = React.useSyncExternalStore(shortcut.subscribe, () => shortcut.pressed(sessionId));
+    const label = t('title');
+    return h('button', { type: 'button', className: 'dsf-title-tool', title: label, 'aria-label': label,
+      'aria-pressed': pressed, onClick: () => shortcut.toggle(sessionId) },
+      h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.6, strokeLinejoin: 'round', 'aria-hidden': true },
+        h('path', { d: 'M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z' }),
+        h('path', { d: 'm12 9 1.35 2.7 3 .45-2.18 2.1.52 3L12 15.8l-2.69 1.45.52-3-2.18-2.1 3-.45Z' })));
+  }
+  const utilities = 'conversation.session.header.utilities';
+  ctx.slots.inject(utilities, () => ctx.slots.register({ name: utilities,
+    id: panel + ':title-tool', order: -100, locale: ns }, TitleTool));
   const blankPref = blankPreference(window, kind)
   ctx.effect(() => blankPref.listen())
   for (const [lang,dict] of Object.entries({zh,en})) ctx.effect(() => ctx.locale.register(ns,lang,dict))
@@ -597,7 +643,9 @@ function apply(ctx) {
   }
   const subscribeMenu = fn => ctx.contextMenus.opener.subscribe(fn)
   const readMenu = () => ctx.contextMenus.opener.getSnapshot()
-  function FavoritesPane({useSessions,useWorkspaces,useSessionStatus,useContextMenu,renderFactorySlot,t}) {
+  function FavoritesPane({sessionId,useTabInfo,useSessions,useWorkspaces,useSessionStatus,useContextMenu,renderFactorySlot,t}) {
+    const info = useTabInfo?.();
+    React.useLayoutEffect(() => shortcut.observe(sessionId, info), [sessionId, info]);
     const autoOpen = React.useSyncExternalStore(blankPref.subscribe,blankPref.read)
     const {getTriggerProps} = useContextMenu()
     const paneId = React.useId()
