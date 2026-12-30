@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync, statSync} from 'node:fs'
-import {headerShortcut,blankPreference,watchBlank,locationGroups,locateStep,currentItem,workspaceListPreference,recentVisits,observeVisits,collect,filterRows,worktreeName,toggleWorkspace,sessionMenuTarget,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
+import {sessionColors,filterColors,headerShortcut,blankPreference,watchBlank,locationGroups,locateStep,currentItem,workspaceListPreference,recentVisits,observeVisits,collect,filterRows,worktreeName,toggleWorkspace,sessionMenuTarget,sessionMarker,orderedFavorites,favorites,createWorkspaceDisclosure,openFavorites,createFavoritesEntryNavigator,sessionNavigator,kind} from './source.js'
 
 test('header shortcut reveals, switches, collapses and ignores other sessions', async () => {
   let mounted = 'a', expanded = false, active, updates = 0;
@@ -42,6 +42,66 @@ const data = {a:{title:'Review',updatedAt:1},b:{title:'Review',updatedAt:4},c:{t
 const items = [{workspaceId:'design',title:'设计组',sessionIds:['a','d']},{workspaceId:'alpha',path:'/work/Alpha',sessionIds:['b']}]
 const rows = collect(Object.keys(data),data,items,['c'],k=>k)
 const ids = rows => rows.map(r=>r.id)
+function colorFixture() {
+  const values=new Map()
+  const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}
+  return {values,storage,open:()=>sessionColors(()=>storage)}
+}
+test('latest color change restarts a three-second undo window', t=>{
+  t.mock.timers.enable({apis:['Date'],now:10000})
+  const c=colorFixture().open()
+  c.mark('a',0);assert.equal(c.snapshot().expires,13000)
+  t.mock.timers.tick(2000);c.mark('a',1)
+  assert.equal(c.snapshot().expires,15000)
+  t.mock.timers.tick(2999);c.undo();assert.equal(c.snapshot().marks.get('a'),0)
+  c.mark('a',null);t.mock.timers.tick(3000);c.undo()
+  assert.equal(c.snapshot().marks.has('a'),false)
+})
+test('color slots persist by id, keep duplicates distinct and update linked sessions',()=>{
+  const {open,values}=colorFixture(), c=open()
+  assert.equal(c.snapshot().palette.length,6)
+  c.mark('a',0);c.mark('c',0);c.mark('b',4)
+  c.edit(0,'  待办  ','#112233')
+  const saved=open().snapshot()
+  assert.deepEqual(saved.palette[0],{name:'待办',hex:'#112233'})
+  assert.deepEqual(ids(filterColors(rows,saved.marks,0)),['c','a'])
+  assert.deepEqual(ids(filterColors(rows,saved.marks,4)),['b'])
+  assert.equal(values.size,1)
+  c.undo();assert.equal(c.snapshot().palette[0].name,'')
+  c.mark('a',null);assert.equal(open().snapshot().marks.has('a'),false)
+  c.undo();assert.equal(open().snapshot().marks.get('a'),0)
+})
+test('color filter composes with workspace, title and archive without losing current row',()=>{
+  const marks=new Map([['b',0],['c',0]]), saved=new Set(['c','a'])
+  const filtered=filterColors(rows,marks,0)
+  assert.deepEqual(ids(filterRows(filtered,'review',saved,'alpha').matches),['b'])
+  assert.deepEqual(ids(filterRows(filtered,'review',saved,'design').matches),[])
+  assert.deepEqual(ids(filterRows(filtered,'',saved).archived),['c'])
+  assert.deepEqual(ids(filterRows(filtered,'',saved).starred),['c'])
+  assert.equal(currentItem(rows,'a').title,'Review')
+  assert.equal(filterColors(rows,marks,null),rows)
+  assert.ok(filterColors(rows,marks,'none').every(r=>!marks.has(r.id)))
+})
+test('color storage rejects corrupt data, invalid input and failed writes without overwriting',()=>{
+  const {open,values,storage}=colorFixture(), c=open()
+  c.mark('a',6);c.edit(0,' ','#112233');c.edit(0,'bad','red')
+  assert.equal(values.size,0)
+  c.mark('a',1);const key=[...values.keys()][0]
+  values.set(key,'broken');c.refresh({key});c.mark('a',3)
+  assert.equal(values.get(key),'broken');assert.equal(c.snapshot().error,true)
+  values.clear();c.refresh({key:null});assert.equal(c.snapshot().marks.size,0)
+  storage.setItem=()=>{throw Error('quota')};c.mark('b',3)
+  assert.equal(c.snapshot().marks.size,0);assert.ok(c.snapshot().error)
+})
+test('undo cannot roll back another window and storage events refresh all panes',()=>{
+  const {open}=colorFixture(), a=open(), b=open();let events=0
+  const off=a.subscribe(()=>events++)
+  a.mark('a',1);b.mark('b',2);a.undo()
+  assert.deepEqual([...a.snapshot().marks],[['a',1],['b',2]])
+  assert.equal(events,2);off();b.mark('c',3);a.refresh({key:'other'})
+  assert.equal(a.snapshot().marks.has('c'),false);a.refresh()
+  assert.equal(a.snapshot().marks.get('c'),3);assert.equal(events,2)
+})
 test('cross-project titles, project aliases, archive and ungrouped rows',()=>{
   const query = q => filterRows(rows,q,new Set(['a','c']))
   assert.deepEqual(ids(query('').matches),['b','a'])

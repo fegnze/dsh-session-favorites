@@ -1,7 +1,9 @@
 const ns = 'dsh-session-favorites'
 export const kind = ns
-const zh = {title:'会话收藏夹', autoOpen:'新建会话时自动打开', currentLabel:'当前会话', currentBadge:'当前', locate:'在左侧工作区定位', locateHidden:'左栏未显示此会话，请检查视图筛选或展开对应项目', locateArchived:'此会话已归档，未自动恢复', locateSearch:'请先退出左侧栏搜索再定位', more:'会话操作', openPanel:'打开会话收藏夹', unavailablePanel:'请先打开一个会话', failedPanel:'无法打开会话收藏夹', all:'全部会话', saved:'已收藏', recent:'最近会话', emptyRecent:'暂无最近访问的会话', recentError:'最近访问记录暂时无法保存', search:'搜索会话标题或项目名', guide:'收藏和查找会话', add:'收藏', remove:'取消收藏', empty:'暂无会话', emptyArchived:'暂无已归档会话', none:'暂无收藏。可在「全部会话」或「已归档」中点击星标。', miss:'没有匹配的会话', unknown:'未命名会话', blank:'新会话', other:'未分组', archived:'已归档', loading:'正在加载会话…', error:'无法访问本机收藏，请检查本地存储', failed:'无法打开会话', projects:'项目列表加载失败', reorder:'调整顺序（拖动或按 ↑ / ↓）', reordered:'顺序已保存', foldList:'收起工作区列表', unfoldList:'展开工作区列表', foldError:'无法保存工作区折叠状态', workspaceTitle:'工作区', workspaceFilter:'按工作区筛选', allWorkspaces:'所有工作区', running:'运行中', unreadResult:'有未查看结果', worktreeLabel:'工作树：'}
-const en = {title:'Session favorites', autoOpen:'Open in new sessions', currentLabel:'Current session', currentBadge:'Current', locate:'Locate in left sidebar', locateHidden:'Not visible. Check the sidebar filters or expand the project.', locateArchived:'This session is archived and has not been restored.', locateSearch:'Close sidebar search before locating a session.', more:'Session actions', openPanel:'Open session favorites', unavailablePanel:'Open a session first', failedPanel:'Could not open session favorites', all:'All sessions', saved:'Favorites', recent:'Recent sessions', emptyRecent:'No recent sessions yet', recentError:'Recent visits could not be saved', search:'Search by session title or project', guide:'Star and find sessions', add:'Add to favorites', remove:'Remove from favorites', empty:'No sessions yet', emptyArchived:'No archived sessions yet', none:'Select a star in All sessions or Archived to save a session.', miss:'No matching sessions', unknown:'Untitled session', blank:'New session', other:'Ungrouped', archived:'Archived', loading:'Loading sessions…', error:'Cannot access favorites. Check local storage.', failed:'Could not open session', projects:'Could not load projects', reorder:'Reorder (drag or press Up / Down)', reordered:'Order saved', foldList:'Collapse workspace list', unfoldList:'Expand workspace list', foldError:'Cannot save workspace visibility', workspaceTitle:'Workspaces', workspaceFilter:'Filter by workspace', allWorkspaces:'All workspaces', running:'Running', unreadResult:'Unread result', worktreeLabel:'Worktree: '}
+const zh = {...{"tone0":"紧急","tone1":"待跟进","tone2":"长期项目","tone3":"资料","tone4":"常用工具","tone5":"灵感","markColor":"会话标色","manageColor":"管理颜色","clearColor":"清除标色","noColor":"未标色","allColors":"所有颜色","filterColor":"按颜色筛选","colorName":"颜色名称","colorHex":"色值","colorSaved":"标色已更新","colorError":"无法读取或保存本机标色","colorRetry":"重新读取","undoColor":"撤销","editColor":"编辑","cancelColor":"取消","saveColor":"保存","backColor":"返回","colorUsage":"关联会话","colorImpact":"受影响的会话","colorPreview":"会话标题预览"},
+  title:'会话收藏夹', autoOpen:'新建会话时自动打开', currentLabel:'当前会话', currentBadge:'当前', locate:'在左侧工作区定位', locateHidden:'左栏未显示此会话，请检查视图筛选或展开对应项目', locateArchived:'此会话已归档，未自动恢复', locateSearch:'请先退出左侧栏搜索再定位', more:'会话操作', openPanel:'打开会话收藏夹', unavailablePanel:'请先打开一个会话', failedPanel:'无法打开会话收藏夹', all:'全部会话', saved:'已收藏', recent:'最近会话', emptyRecent:'暂无最近访问的会话', recentError:'最近访问记录暂时无法保存', search:'搜索会话标题或项目名', guide:'收藏和查找会话', add:'收藏', remove:'取消收藏', empty:'暂无会话', emptyArchived:'暂无已归档会话', none:'暂无收藏。可在「全部会话」或「已归档」中点击星标。', miss:'没有匹配的会话', unknown:'未命名会话', blank:'新会话', other:'未分组', archived:'已归档', loading:'正在加载会话…', error:'无法访问本机收藏，请检查本地存储', failed:'无法打开会话', projects:'项目列表加载失败', reorder:'调整顺序（拖动或按 ↑ / ↓）', reordered:'顺序已保存', foldList:'收起工作区列表', unfoldList:'展开工作区列表', foldError:'无法保存工作区折叠状态', workspaceTitle:'工作区', workspaceFilter:'按工作区筛选', allWorkspaces:'所有工作区', running:'运行中', unreadResult:'有未查看结果', worktreeLabel:'工作树：'}
+const en = {...{"tone0":"Urgent","tone1":"Follow up","tone2":"Long term","tone3":"Reference","tone4":"Tools","tone5":"Ideas","markColor":"Session color","manageColor":"Manage colors","clearColor":"Clear color","noColor":"Uncolored","allColors":"All colors","filterColor":"Filter by color","colorName":"Color name","colorHex":"Color value","colorSaved":"Colors updated","colorError":"Cannot read or save local colors","colorRetry":"Reload","undoColor":"Undo","editColor":"Edit","cancelColor":"Cancel","saveColor":"Save","backColor":"Back","colorUsage":"Linked sessions","colorImpact":"Sessions affected","colorPreview":"Session title preview"},
+  title:'Session favorites', autoOpen:'Open in new sessions', currentLabel:'Current session', currentBadge:'Current', locate:'Locate in left sidebar', locateHidden:'Not visible. Check the sidebar filters or expand the project.', locateArchived:'This session is archived and has not been restored.', locateSearch:'Close sidebar search before locating a session.', more:'Session actions', openPanel:'Open session favorites', unavailablePanel:'Open a session first', failedPanel:'Could not open session favorites', all:'All sessions', saved:'Favorites', recent:'Recent sessions', emptyRecent:'No recent sessions yet', recentError:'Recent visits could not be saved', search:'Search by session title or project', guide:'Star and find sessions', add:'Add to favorites', remove:'Remove from favorites', empty:'No sessions yet', emptyArchived:'No archived sessions yet', none:'Select a star in All sessions or Archived to save a session.', miss:'No matching sessions', unknown:'Untitled session', blank:'New session', other:'Ungrouped', archived:'Archived', loading:'Loading sessions…', error:'Cannot access favorites. Check local storage.', failed:'Could not open session', projects:'Could not load projects', reorder:'Reorder (drag or press Up / Down)', reordered:'Order saved', foldList:'Collapse workspace list', unfoldList:'Expand workspace list', foldError:'Cannot save workspace visibility', workspaceTitle:'Workspaces', workspaceFilter:'Filter by workspace', allWorkspaces:'All workspaces', running:'Running', unreadResult:'Unread result', worktreeLabel:'Worktree: '}
 
 export function primary(s) {
   return s && s.origin !== 'side' && s.origin !== 'subagent'
@@ -272,7 +274,96 @@ export function sessionNavigator(workspace, sidebar, defer = queueMicrotask, aft
   }
 }
 
+const shades = ['#e36362','#ea982e','#25ad88','#4694e7','#9366de','#da659f']
+const validSlot = i => Number.isInteger(i) && i>=0 && i<shades.length
+const validColor = c => typeof c?.hex==='string' && /^#[0-9a-f]{6}$/i.test(c.hex) && typeof c.name==='string' && c.name.length<=24
+const slotName = (entry,i,t) => entry.name || t('tone'+i)
+export function filterColors(rows,marks,filter) {
+  return filter===null ? rows : rows.filter(r=>(marks.get(r.id) ?? 'none')===filter)
+}
+export function sessionColors(getStorage) {
+  const key=ns+':colors:v1', listeners=new Set()
+  const initial=()=>({palette:shades.map(hex=>({hex,name:''})),marks:new Map()})
+  function load(raw) {
+    if (raw===null) return initial()
+    const {palette,marks}=JSON.parse(raw)
+    if (!Array.isArray(palette) || palette.length!==6 || !palette.every(validColor) || !Array.isArray(marks) ||
+        !marks.every(pair=>Array.isArray(pair) && typeof pair[0]==='string' && validSlot(pair[1]))) throw Error('Invalid colors')
+    return {palette,marks:new Map(marks)}
+  }
+  let state=initial(), last=null
+  function publish(next) {state=next;listeners.forEach(fn=>fn())}
+  function refresh(event) {
+    if (event?.key!=null && event.key!==key) return
+    try {
+      const raw=getStorage().getItem(key)
+      if (raw!==last || state.error) { publish(load(raw));last=raw }
+    } catch { publish({...state,error:true,undo:false}) }
+  }
+  function change(edit,undo=false) {
+    try {
+      const storage=getStorage(), raw=storage.getItem(key)
+      if (undo && (raw!==last || !state.undo || Date.now()>=state.expires)) {refresh();return}
+      const next=load(raw)
+      if (undo) Object.assign(next,load(state.before))
+      else if (!edit(next)) return
+      const output=JSON.stringify({palette:next.palette,marks:[...next.marks]})
+      if (output===raw) return
+      storage.setItem(key,output)
+      last=output;publish({...next,undo:!undo,expires:Date.now()+3000,before:undo?null:raw})
+    } catch { publish({...state,error:true,undo:false}) }
+  }
+  refresh()
+  return {subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)},snapshot:()=>state,refresh,undo:()=>change(null,true),
+    mark:(id,i)=>change(({marks})=>{
+      if (!id || typeof id!=='string' || marks.get(id)===i) return false
+      if (i===null) return marks.delete(id)
+      if (!validSlot(i)) return false
+      marks.set(id,i);return true
+    }),
+    edit:(i,name,hex)=>change(({palette})=>{
+      const entry={name:name.trim(),hex}
+      if (!validSlot(i) || !validColor(entry) || !entry.name) return false
+      palette[i]=entry;return true
+    }),
+  }
+}
+
 const styles = `
+.dsf-row{position:relative}
+.dsf-row[data-colored=true]::before{content:"";position:absolute;inset-inline-start:3px;inset-block:10px;border-radius:4px;width:4px;background:var(--tone);pointer-events:none}
+.dsf-page .dsf-row[data-colored]{padding-inline-start:8px}
+.dsf-color-menu{padding:6px 8px;border-top:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary);font-size:13px}
+.dsf-color-line,.dsf-color-name,.dsf-color-buttons{display:flex;align-items:center;gap:6px;min-width:0}
+.dsf-color-name{justify-content:space-between;font-size:12px;color:var(--dsw-alias-label-secondary);margin-bottom:7px}
+.dsf-color-menu button{cursor:pointer;border:0;font:inherit;color:inherit;background:transparent;border-radius:7px;padding:6px}
+.dsf-color-menu button:hover,.dsf-color-filter[open] summary{background:var(--dsw-alias-interactive-bg-hover)}
+.dsf-color-buttons{gap:3px;justify-content:space-between;padding:2px 0 6px}
+.dsf-color-buttons button{flex:none;width:24px;height:24px;padding:0;border-radius:50%;background:var(--tone);box-shadow:inset 0 0 0 1px #8884;line-height:24px}
+.dsf-color-buttons button:is(:hover,:focus-visible,[aria-pressed=true]){background:var(--tone);outline:1.5px solid var(--dsw-alias-label-secondary);outline-offset:1px}
+.dsf-color-filter{position:relative;flex:none}
+.dsf-color-filter summary{display:grid;place-items:center;cursor:pointer;width:30px;height:30px;list-style:none;border-radius:8px}
+.dsf-color-filter summary::-webkit-details-marker{display:none}
+.dsf-color-filter[data-active=true] summary{display:flex;gap:5px;width:auto;max-width:27cqw;padding:0 5px;font-size:12px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsf-accent)}
+.dsf-color-pop{position:absolute;z-index:10;inset-inline-end:-34px;top:calc(100% + 4px);padding:5px;max-height:min(360px,55vh);overflow:auto;width:min(202px,100cqw - 20px);box-sizing:border-box;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;box-shadow:0 6px 24px #0002}
+.dsf-page .dsf-color-pop button{display:flex;width:100%;align-items:center;gap:8px;text-align:start}
+.dsf-color-dot{display:inline-block;flex:none;width:14px;height:14px;border-radius:50%;background:var(--tone);box-shadow:inset 0 0 0 1px #8886}
+.dsf-color-text{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dsf-color-admin{flex:1;padding:8px 10px 54px;overflow:auto;min-height:0}
+.dsf-color-box{margin-block:8px;padding:10px;border-radius:12px;border:1px solid var(--dsw-alias-border-l2)}
+.dsf-page .dsf-color-box button,.dsf-page .dsf-color-line button{font-size:12px;padding:6px;flex:none}
+.dsf-color-box small{display:block;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.dsf-color-admin input{margin:0;min-width:0;flex:1}
+.dsf-color-admin input[type=color]{padding:1px;flex:0 0 36px;height:34px;cursor:pointer}
+.dsf-color-detail{border-top:1px solid var(--dsw-alias-border-l2);margin-top:8px;padding-top:8px}
+.dsf-color-detail .dsf-row{margin-block:8px;padding:12px 14px}
+.dsf-page .dsf-color-box button.dsf-color-save{background:var(--dsf-accent);color:var(--dsw-alias-bg-layer-1)}
+.dsf-color-save:disabled{opacity:.5}
+.dsf-toast-anchor{position:relative;flex:0 0 0;height:0;z-index:3;pointer-events:none}
+.dsf-color-note{position:absolute;pointer-events:auto;bottom:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:3px 5px 3px 13px;gap:10px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 3px 14px #0002;font-size:12px;overflow-wrap:anywhere}
+.dsf-toast-anchor[data-no-card=true] .dsf-color-note{bottom:56px}
+.dsf-page .dsf-color-note button{color:var(--dsf-accent);font-weight:500;padding:6px 9px}
+@container(max-width:300px){.dsf-color-box>.dsf-color-line{flex-wrap:wrap}.dsf-color-box>.dsf-color-line>.dsf-color-text{min-width:60px}}
 .dsf-title-tool{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#686d76);cursor:pointer;-webkit-app-region:no-drag}.dsf-title-tool:hover{background:var(--dsw-alias-interactive-bg-hover,#8882)}.dsf-title-tool[aria-pressed=true]{color:var(--dsw-alias-state-business-primary,#3774f7)}
 .dsf-nav-stack{display:flex;flex:1 1 0;min-width:0;max-width:100%;flex-direction:column;gap:4px}
 .dsf-search-bar{display:flex;align-items:center;gap:6px;padding-top:10px}
@@ -643,12 +734,106 @@ function apply(ctx) {
   }
   const subscribeMenu = fn => ctx.contextMenus.opener.subscribe(fn)
   const readMenu = () => ctx.contextMenus.opener.getSnapshot()
+  const colors=sessionColors(()=>window.localStorage)
+  const useColors=()=>React.useSyncExternalStore(colors.subscribe,colors.snapshot)
+  const panes=new Map()
+  ctx.effect(()=>{
+    window.addEventListener('storage',colors.refresh)
+    return ()=>window.removeEventListener('storage',colors.refresh)
+  })
+  function ColorMenu({sessionId,useMenuOpenState,t}) {
+    const [,setOpen]=useMenuOpenState()
+    const opener=React.useSyncExternalStore(subscribeMenu,readMenu)
+    const {palette,marks}=useColors()
+    const [hover,setHover]=React.useState(null)
+    const owner=[...panes.keys()].find(id=>opener===id+':list:'+sessionId || opener===id+':current:'+sessionId)
+    if (!owner) return null
+    const current=marks.get(sessionId), preview=hover ?? current
+    const choose=i=>{colors.mark(sessionId,i);if(!colors.snapshot().error)setOpen(false)}
+    return h('div',{className:'dsf-color-menu',onMouseLeave:()=>setHover(null)},
+      h('div',{className:'dsf-color-name'},t('markColor'),h('span',{className:'dsf-color-text',style:{textAlign:'end'}},validSlot(preview)?slotName(palette[preview],preview,t):t(preview===6?'clearColor':'noColor'))),
+      h('div',{className:'dsf-color-buttons',role:'group','aria-label':t('markColor')},
+        [...palette,null].map((entry,i)=>{
+          const label=entry?slotName(entry,i,t):t('clearColor')
+          const selected=entry?current===i:current===undefined
+          return h('button',{key:i,type:'button',role:'menuitem',title:label,'aria-label':(selected?'✓ ':'')+label,'aria-pressed':selected,
+            style:{'--tone':entry?.hex ?? 'transparent'},onMouseEnter:()=>setHover(i),onFocus:()=>setHover(i),onBlur:()=>setHover(null),
+            onClick:()=>choose(entry?i:null)},entry?selected?h('span',{style:{color:'white',textShadow:'0 0 3px black'}},'✓'):null:'╱')
+        })),
+      h('button',{type:'button',role:'menuitem',style:{width:'100%',textAlign:'start'},onClick:()=>{setOpen(false);panes.get(owner)?.(true)}},t('manageColor'),' ›'))
+  }
+  const menuSlot='sidebar.workspaces.session.menu.item'
+  ctx.slots.inject(menuSlot,()=>ctx.slots.register({name:menuSlot,id:panel+':colors',order:-100,locale:ns},ColorMenu))
+  function dot(hex) {return h('span',{className:'dsf-color-dot',style:{'--tone':hex ?? 'transparent'},'aria-hidden':true})}
+  function ColorFilter({palette,filter,setFilter,manage,t,filterFocus}) {
+    const ref=React.useRef(null)
+    const label=i=>i===null?t('allColors'):i==='none'?t('noColor'):slotName(palette[i],i,t)
+    const close=()=>{ref.current.open=false;ref.current.querySelector('summary').focus()}
+    const title=t('filterColor')+' · '+label(filter)
+    return h('details',{ref,className:'dsf-color-filter','data-active':filter!==null,
+      onBlur:e=>{if(!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open=false},
+      onKeyDown:e=>{if(e.key==='Escape' && ref.current.open){e.stopPropagation();close()}}},
+      h('summary',{ref:filterFocus,title,'aria-label':title},filter!==null?h(React.Fragment,null,filter==='none'?'⊘':dot(palette[filter].hex),h('span',{className:'dsf-color-text'},label(filter))):
+        h('svg',{width:18,height:18,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,'aria-hidden':true},
+          h('path',{d:'M12 3a9 9 0 1 0 0 18 2 2 0 0 0 1.7-3c-1-1.6.1-3 1.8-3H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z'}),
+          [[7,11],[10,7.5],[15,7.5],[17,11]].map(([cx,cy])=>h('circle',{key:cx,cx,cy,r:1,fill:'currentColor'})))),
+      h('div',{className:'dsf-color-pop'},[null,...palette.keys(),'none'].map(i=>h('button',{key:String(i),type:'button','aria-pressed':filter===i,
+        onClick:()=>{close();setFilter(i)}},i===null?'◉':dot(palette[i]?.hex),h('span',{className:'dsf-color-text',title:label(i)},label(i)),filter===i?'✓':null)),
+        h('button',{type:'button',className:'dsf-color-detail',onClick:()=>{close();manage(true)}},t('manageColor'),' ›')))
+  }
+  function ColorAdmin({rows,palette,marks,manage,t}) {
+    const [detail,setDetail]=React.useState(null)
+    const back=React.useRef(null), editButton=React.useRef(null)
+    React.useLayoutEffect(()=>{if(!detail && editButton.current){editButton.current.focus();editButton.current=null}},[detail])
+    React.useEffect(()=>{back.current?.focus()},[])
+    const button=(label,onClick,extra={})=>h('button',{type:'button',onClick,...extra},label)
+    return h('div',{className:'dsf-color-admin',onKeyDown:e=>{if(e.key==='Escape'){e.stopPropagation();detail?setDetail(null):manage(false)}}},
+      h('div',{className:'dsf-color-line'},button('‹ '+t('backColor'),()=>manage(false),{ref:back}),h('strong',null,t('manageColor'))),
+      palette.map((entry,i)=>{
+        const name=slotName(entry,i,t), used=filterColors(rows,marks,i), active=detail?.i===i, editing=active && detail.edit
+        const show=edit=>e=>{
+          editButton.current=e.currentTarget
+          setDetail(active && edit===detail.edit?null:{i,edit,name,hex:entry.hex})
+        }
+        return h('div',{key:i,className:'dsf-color-box'},
+          h('div',{className:'dsf-color-line'},dot(entry.hex),h('div',{className:'dsf-color-text',title:name},name,h('small',null,entry.hex.toUpperCase())),
+            button(t('colorUsage')+' '+used.length+(active&&!editing?' ⌃':' ⌄'),show(false),{'aria-expanded':active&&!editing}),
+            button(t('editColor'),show(true),{'aria-label':t('editColor')+' · '+name,'aria-expanded':!!editing})),
+          active && h('div',{className:'dsf-color-detail'},editing?h('form',{onSubmit:e=>{
+            e.preventDefault();if(!detail.name.trim())return
+            colors.edit(i,detail.name,detail.hex);if(!colors.snapshot().error)setDetail(null)
+          }},
+            h('div',{className:'dsf-color-line'},
+              h('input',{type:'color','aria-label':t('colorHex'),value:detail.hex,onChange:e=>setDetail({...detail,hex:e.target.value})}),
+              h('input',{type:'text',maxLength:24,'aria-label':t('colorName'),value:detail.name,onChange:e=>setDetail({...detail,name:e.target.value})})),
+            h('div',{className:'dsf-row','data-colored':true,style:{'--tone':detail.hex}},h('span',{className:'dsf-color-text'},used[0]?.title || t('colorPreview'))),
+            h('div',{className:'dsf-color-line'},h('small',{style:{flex:1}},t('colorImpact')+' '+used.length),button(t('cancelColor'),()=>setDetail(null)),
+              h('button',{type:'submit',className:'dsf-color-save',disabled:!detail.name.trim()},t('saveColor')))):
+            used.length?used.map(r=>h('div',{key:r.id,className:'dsf-color-line'},h('span',{className:'dsf-color-text',title:r.title+' · '+r.project},r.title,h('small',null,r.project)),
+              button(t('clearColor'),()=>colors.mark(r.id,null),{'aria-label':t('clearColor')+' · '+r.title}))):h('small',null,t('colorUsage')+' 0')))
+      }))
+  }
   function FavoritesPane({sessionId,useTabInfo,useSessions,useWorkspaces,useSessionStatus,useContextMenu,renderFactorySlot,t}) {
     const info = useTabInfo?.();
     React.useLayoutEffect(() => shortcut.observe(sessionId, info), [sessionId, info]);
     const autoOpen = React.useSyncExternalStore(blankPref.subscribe,blankPref.read)
     const {getTriggerProps} = useContextMenu()
     const paneId = React.useId()
+    const colorState=useColors()
+    const {marks,palette}=colorState
+    const [filter,setFilter]=React.useState(null), [managing,manage]=React.useState(false)
+    const filterFocus=React.useRef(null), wasManaging=React.useRef(false)
+    React.useLayoutEffect(()=>{
+      if(wasManaging.current && !managing)filterFocus.current?.focus()
+      wasManaging.current=managing
+    },[managing])
+    const [showUndo,setShowUndo]=React.useState(false)
+    React.useLayoutEffect(()=>{panes.set(paneId,manage);return ()=>panes.delete(paneId)},[paneId])
+    React.useEffect(()=>{
+      const remaining=(colorState.expires ?? 0)-Date.now()
+      setShowUndo(!!colorState.undo && remaining>0)
+      if(colorState.undo && remaining>0){const id=setTimeout(()=>setShowUndo(false),remaining);return ()=>clearTimeout(id)}
+    },[colorState])
     const activeOpener = React.useSyncExternalStore(subscribeMenu,readMenu)
     const ids = useSessions(s => s.ids), byId = useSessions(s => s.byId)
     const items = useWorkspaces(s => s.items), archived = useWorkspaces(s => s.archivedSessionIds)
@@ -662,7 +847,7 @@ function apply(ctx) {
     const workspacesExpanded = React.useSyncExternalStore(disclosure.subscribe,disclosure.snapshot)
     const workspacesGroupId = React.useId()
     const selectedWorkspace = workspace==='' || items.some(w=>w.workspaceId===workspace) ? workspace : null
-    const {matches, archived:archivedRows, starred:saved} = filterRows(rows,query,state.ids,selectedWorkspace)
+    const {matches, archived:archivedRows, starred:saved} = filterRows(filterColors(rows,marks,filter),query,state.ids,selectedWorkspace)
     const workspaces = React.useMemo(() => {
       const entries = items.map(w=>({id:w.workspaceId, label:workspaceName(w,t), path:w.path}))
       const counts = new Map()
@@ -680,7 +865,7 @@ function apply(ctx) {
     const recent = orderedFavorites(matches,visits.order)
     const shown = view==='saved' ? orderedFavorites(saved,state.order) : view==='archived' ? archivedRows : view==='recent' ? recent : matches
     const loading = waiting || (pending && !problem)
-    const canSort = !loading && view==='saved' && selectedWorkspace===null && !query.trim() && shown.length > 1
+    const canSort = filter===null && !loading && view==='saved' && selectedWorkspace===null && !query.trim() && shown.length > 1
     const drag = React.useRef(null)
     const handles = React.useRef(new Map()), restoreFocus = React.useRef(null)
     const [moving,setMoving] = React.useState(null), [drop,setDrop] = React.useState(null)
@@ -736,7 +921,7 @@ function apply(ctx) {
       },h('svg',{width:14,height:14,viewBox:'0 0 14 14',fill:'currentColor','aria-hidden':true},[3,7,11].flatMap(y=>[5,9].map(x=>h('circle',{key:x+':'+y,cx:x,cy:y,r:1.1})))))
     }
     const scroll = React.useRef(null)
-    React.useEffect(() => { if (scroll.current) scroll.current.scrollTop=0; resetDrag() },[query,view,selectedWorkspace])
+    React.useEffect(() => { if (scroll.current) scroll.current.scrollTop=0; resetDrag() },[query,view,selectedWorkspace,filter])
     const chip = (id,count) => h('button',{type:'button','aria-pressed':view===id,onClick:()=>setView(id)},t(id),h('span',null,count))
     const selectedLabel = selectedWorkspace===null ? t('allWorkspaces') : selectedWorkspace==='' ? t('other') : workspaces.find(w=>w.id===selectedWorkspace)?.label
     const workspaceChip = (id,label,title=label) => h('button',{key:id===null?'all':`ws:${id}`,type:'button',className:'dsf-workspace',title,'aria-label':title,'aria-pressed':selectedWorkspace===id,onClick:()=>setWorkspace(current=>toggleWorkspace(current,id))},label)
@@ -770,19 +955,20 @@ function apply(ctx) {
       timer.current=setTimeout(()=>{setLocated(null);setFeedback(null)},result==='located'?1600:3500)
     }
     function renderRow(r,index,isFooter=false) {
-      const selected=r.id===currentId
+      const selected=r.id===currentId, slot=marks.get(r.id), tone=palette[slot]
       const target=sessionMenuTarget(r)
       const opener=`${paneId}:${isFooter?'current':'list'}:${r.id}`
       const label=t('locate')+' · '+r.title
       const dragProps=isFooter?{}:{'data-dragging':moving===r.id,'data-drop':drop?.id===r.id?(drop.after?'after':'before'):undefined,...dropProps(r.id)}
-      return h('div',{className:'dsf-row',key:r.id,'data-current':selected,'data-menu-open':activeOpener===opener,...dragProps,...getTriggerProps(target,{tabIndex:-1},opener)},
+      return h('div',{className:'dsf-row',key:r.id,'data-colored':!!tone,style:tone?{'--tone':tone.hex}:undefined,'data-current':selected,'data-menu-open':activeOpener===opener,...dragProps,...getTriggerProps(target,{tabIndex:-1},opener)},
         isFooter ? h('span',{className:'dsf-current-icon','aria-hidden':true},
           h('svg',{width:17,height:17,viewBox:'0 0 20 20',fill:'none',stroke:'currentColor',strokeWidth:1.5,strokeLinejoin:'round',strokeLinecap:'round'},
             h('path',{d:'M4 3h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8l-5 3v-3.3A2 2 0 0 1 2 13V5a2 2 0 0 1 2-2Z'}),
             h('path',{d:'M6 7h8M6 11h5'}))) : handle(r,index),
         h('button',{type:'button',className:'dsf-open','aria-disabled':r.archived,'aria-current':selected?'true':undefined,
-          title:r.title+' · '+r.project+(r.worktree?' · '+t('worktreeLabel')+r.worktree:''),
+          title:r.title+' · '+r.project+(tone?' · '+slotName(tone,slot,t):'')+(r.worktree?' · '+t('worktreeLabel')+r.worktree:''),
           onClick:()=>{if (!r.archived) setFailed(!open(r.id))}},
+          tone && h('span',{className:'dsf-sr'},t('markColor')+' · '+slotName(tone,slot,t)),
           h('span',{className:'dsf-title-line'},
             h('span',{className:'dsf-title-text'},r.title),
             selected && h('span',{className:'dsf-current-badge','aria-hidden':true},t('currentBadge')),
@@ -796,10 +982,16 @@ function apply(ctx) {
         target && h('span',{className:'dsf-more'},renderFactorySlot('contextMenu.button',{target,opener,size:'row',label:t('more')+' · '+r.title})),
         toggle(r.id,state.ids.has(r.id),t,r.title))
     }
+    const colorNote=h('div',{className:'dsf-toast-anchor','data-no-card':managing || !pinned},
+      (colorState.error || showUndo) && h('div',{className:'dsf-color-line dsf-color-note',role:'status'},
+        h('span',null,t(colorState.error?'colorError':'colorSaved')),
+        h('button',{type:'button',onClick:colorState.error?()=>colors.refresh():colors.undo},t(colorState.error?'colorRetry':'undoColor'))))
     return h('section',{className:'dsf-page','aria-label':t('title')},h('style',null,styles),
+      managing ? h(React.Fragment,null,h(ColorAdmin,{rows,palette,marks,manage,t}),colorNote) : h(React.Fragment,null,
       h('div',{className:'dsf-inner'},
         h('div',{className:'dsf-search-bar'},
           h('input',{type:'search','aria-label':t('search'),placeholder:t('search'),value:query,onChange:e=>setQuery(e.target.value)}),
+          h(ColorFilter,{palette,filter,setFilter,manage,t,filterFocus}),
           h('details',{className:'dsf-options',onBlur:e=>{if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open=false},
             onKeyDown:e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary').focus()}}},
             h('summary',{'aria-label':t('more'),title:t('more')},'⋯'),
@@ -815,13 +1007,14 @@ function apply(ctx) {
         view==='recent' && visits.error && h('div',{role:'status',className:'dsf-error'},t('recentError')),
         (state.error || failed || problem) && h('div',{role:'alert',className:'dsf-error'},t(state.error?'error':failed?'failed':'projects'))),
       h('div',{className:'dsf-scroll',ref:scroll},h('div',{className:'dsf-inner'},
-        loading || !shown.length ? h('div',{className:'dsf-state',role:'status'},t(loading?'loading':(query.trim() || selectedWorkspace!==null)?'miss':view==='saved'?'none':view==='archived'?'emptyArchived':view==='recent'?'emptyRecent':'empty')) :
+        loading || !shown.length ? h('div',{className:'dsf-state',role:'status'},t(loading?'loading':(query.trim() || selectedWorkspace!==null || filter!==null)?'miss':view==='saved'?'none':view==='archived'?'emptyArchived':view==='recent'?'emptyRecent':'empty')) :
         shown.map((r,index)=>renderRow(r,index)))),
       located && h('style',null,`${leftRows} ${leftRowSelector('session',located)}{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px;background:var(--dsw-alias-interactive-bg-active)}`),
       feedback && h('div',{className:'dsf-feedback',role:'status'},t(feedback)),
+      colorNote,
       pinned && h('div',{className:'dsf-current',role:'group','aria-label':t('currentLabel')},
         renderRow(pinned,-1,true)),
-      h('div',{className:'dsf-sr',role:'status'},notice && t('reordered')+' · '+notice.title+' · '+notice.position+'/'+notice.total))
+      h('div',{className:'dsf-sr',role:'status'},notice && t('reordered')+' · '+notice.title+' · '+notice.position+'/'+notice.total)))
   }
   const t = ctx.locale.bind(ns)
   ctx.effect(() => ctx.sidebarRightTabs.register({

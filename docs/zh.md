@@ -2,7 +2,7 @@
 
 [English](../README.md)
 
-[下载预构建安装包](https://github.com/fegnze/dsh-session-favorites/releases/download/v1.12.5/dsh-session-favorites-1.12.5.tgz)，解压后选择 `package` 目录。兼容 DSH `^0.3.0-rc.5 || ^0.4.0-rc.1`。
+[下载预构建安装包](https://github.com/fegnze/dsh-session-favorites/releases/download/v1.13.2/dsh-session-favorites-1.13.2.tgz)，解压后选择 `package` 目录。兼容 DSH `^0.3.0-rc.5 || ^0.4.0-rc.1`。
 
 从源码构建：从插件目录运行 `npm run build` 和 `npm test`；构建生成 DSH 所需的 `client.js`，该文件不入库。
 
@@ -17,3 +17,5 @@
 在支持的 DSH 桌面布局中，点击左栏工作区标题或箭头可收起、展开整个列表。折叠偏好在本机保存，不影响各项目的展开状态。搜索时暂时展开，退出后恢复。
 
 列表使用 DSH 主会话。已归档会话需先在 DSH 中恢复才能打开。在未筛选、未搜索的「已收藏」列表中，拖动行左侧的把手可排序；也可以聚焦把手后按 ↑ 或 ↓。仅在当前客户端本地存储中保存会话 ID 和排序，清除站点数据会移除收藏，不跨设备同步。
+
+右键非空会话或点「⋯」可选色或清除。搜索框旁的调色盘可按颜色或未标色筛选，与工作区和关键词同时生效；筛选时暂停排序，底部当前会话不受影响。「管理颜色」可修改六种颜色的名称和色值，查看关联会话并逐条移除标色。颜色设置和会话标色仅保存在本机，修改后可短暂撤销。

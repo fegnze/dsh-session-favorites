@@ -2,7 +2,7 @@
 
 [中文](docs/zh.md)
 
-[Download the prebuilt bundle](https://github.com/fegnze/dsh-session-favorites/releases/download/v1.12.5/dsh-session-favorites-1.12.5.tgz), extract it and select the `package` directory. Supports DSH `^0.3.0-rc.5 || ^0.4.0-rc.1`.
+[Download the prebuilt bundle](https://github.com/fegnze/dsh-session-favorites/releases/download/v1.13.2/dsh-session-favorites-1.13.2.tgz), extract it and select the `package` directory. Supports DSH `^0.3.0-rc.5 || ^0.4.0-rc.1`.
 
 Build from source: From this directory, run `npm run build` and `npm test`. The build generates the ignored `client.js` file used by DSH.
 
@@ -17,3 +17,5 @@ The current conversation stays at the bottom of the favorites panel, outside the
 On supported DSH desktop layouts, select the left sidebar workspace heading to collapse or restore the list. Search temporarily reveals the list; the local folding preference is separate from each project’s expansion state.
 
 The list uses DSH primary sessions. Archived sessions must be restored in DSH before opening. In the unfiltered Favorites view, drag a row by its handle, or focus the handle and press Up or Down. Only IDs and their order are saved in this client's local storage; clearing site data removes favorites. There is no cross-device sync.
+
+Right-click a nonblank row or use its More menu to assign or clear a local color. Use the palette next to Search to combine a color (or Uncolored) with workspace and text filters. Manage colors edits six shared names and swatches, lists linked sessions and removes individual marks. The current card ignores filters. Color filtering disables manual sorting. Marks and color settings stay on this device.
